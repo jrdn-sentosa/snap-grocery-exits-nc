@@ -74,3 +74,6 @@ API commands use `uv run --group api ...` (never `uv run --with`). CORS allows G
 - [x] `app/verify_api.py`: local and deployed 9/9 and 8/8, plus the empty-MODEL_DIR 503 check -> `docs/api_verification.md`
 - [x] Reproducible environment (`api` dependency group, `uv.lock`)
 - [ ] Test years (2022-2024) evaluated once, in D6; never before
+
+## Deferred work
+- **Score the Jan 1, 2026 cohort on the website** (plan: `docs/plans/site_2026_cohort.md`). **STATUS: DEFERRED.** Do not start until (1) D5 is submitted and tagged, (2) the D6 test evaluation has run and its results are committed, and (3) the D6 numbers are on the How it works page on main. Hard deadline: if not live and passing every gate by Nov 28, stop and keep production on 2024. Production site and API stay on the Jan 1, 2024 cohort until then.
