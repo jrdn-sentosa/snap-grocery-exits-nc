@@ -1,4 +1,4 @@
-STATUS: DEFERRED. Do not start until (1) D5 is submitted and tagged, (2) the D6 test evaluation has run and its results are committed, and (3) the D6 numbers are on the How it works page on main. Hard deadline: if not live and passing every gate by Nov 28, stop and keep production on 2024.
+STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report
 
 # Plan: score the Jan 1, 2026 cohort on the website (branch `feature/site-2026-cohort`, not main)
 
