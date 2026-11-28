@@ -5,7 +5,7 @@ import { NoticeBand } from "@/components/site/notice-band";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeta, useModelInfo, useStores } from "@/lib/data";
 import { TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
-import { SUPPORT_NOTE } from "@/lib/site";
+import { COVERAGE_NOTE, SUPPORT_NOTE } from "@/lib/site";
 import { TEST as T } from "@/lib/test-results";
 import { VALIDATION as V } from "@/lib/validation";
 import type { PieCounts } from "@/lib/types";
@@ -179,7 +179,7 @@ export function HowItWorks() {
       <section className="mt-14" aria-labelledby="coverage">
         <H2 id="coverage">Food-desert layer and what-if simulator</H2>
         <p className="mt-3 max-w-3xl border-l-4 border-forest pl-3 text-ink-2" role="note">
-          <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on Jan 1, 2024. They are not part of the risk model’s evaluation.
+          <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on Jan 1, 2024. They are not part of the risk model’s evaluation. {COVERAGE_NOTE}
         </p>
         <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
           <div className="border-t-2 border-ink pt-3">
@@ -216,7 +216,7 @@ export function HowItWorks() {
               <li>Distance is a straight line, not a walk, drive or bus ride, and ignores barriers such as highways and lakes.</li>
               <li>Households are assumed to be spread evenly within each tract, so household figures are estimates. A tract’s area includes water.</li>
               <li>Areas and households are counted inside Mecklenburg County only.</li>
-              <li>The distances on store receipts and in the model use North Carolina stores only, so near the state line they can differ from this layer.</li>
+              <li>Near the state line, a receipt’s distance to the next SNAP grocery can differ from this layer, which also counts South Carolina stores.</li>
               <li>
                 USDA’s Food Access Research Atlas is a different measure: supermarkets, supercenters and large groceries, population on a grid, 1 mile in urban and 10 miles in rural tracts, and family income against state or metro medians.
               </li>

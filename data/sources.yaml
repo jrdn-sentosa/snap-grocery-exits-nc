@@ -1,4 +1,5 @@
-# Manifest of every file in data/raw/ (except data/raw/acs/, which 00_download_acs.py fetches from the Census API).
+# Manifest of every file in data/raw/ (except data/raw/acs/, which 00_download_acs.py fetches from the Census API;
+# files fetched from that API by any other script are registered under `api_downloads` at the end).
 # Read by src/prep/download_raw.py: it downloads missing files from `url`, falls back to the GitHub Release asset
 # below when the official download fails or serves different bytes, and verifies size and SHA-256 of every file.
 #
@@ -326,3 +327,21 @@ datasets:
         sha256: d293e7b7193c23154c7e4a5b5fdfc6ea34e4ae1255e3871463343b5379ca0763
         retrieved: 2026-11-16
         retrieved_how: "manual browser download; workbook footer date May 19, 2026"
+# Registered for provenance only: download_raw.py does not fetch or verify these (the Census API needs a key in .env, and
+# they are not in the fallback release). The script writes the file; compare size and SHA-256 with the values below.
+api_downloads:
+  - id: acs5_2022_nc_county_income
+    title: "ACS 2018-2022 5-year estimates, table B19013 (median household income), all North Carolina counties"
+    publisher: "U.S. Census Bureau"
+    script: "src/site/00_download_county_income.py"
+    url: "https://api.census.gov/data/2022/acs/acs5?get=NAME,B19013_001E&for=county:*&in=state:37"
+    access: api_key           # CENSUS_API_KEY from .env
+    vintage: "2018-2022"      # the same vintage as the tract values on the website (data/raw/acs/manifest.json, end_year 2022)
+    release_date: "2023-12-07"
+    citation: "U.S. Census Bureau. American Community Survey 2018-2022 5-year estimates, table B19013, North Carolina counties. https://api.census.gov/data/2022/acs/acs5"
+    used_by: "src/site/01_export_site_data.py (website low-income tract flag: tract median <= 80% of the Mecklenburg County median); not a model input"
+    files:
+      - local: "acs/acs5_2022_nc_county.csv"
+        size_bytes: 4614
+        sha256: 5d6ff9f9547145f511fc9b7292ed3eb309bdee374b6f35381d36aad94250e8f4
+        retrieved: 2026-11-28

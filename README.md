@@ -79,7 +79,7 @@ src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 0
               impact.py      Jan-1 access-impact score (percentile ranks against a fixed reference)
               serving.py     loads models/pipeline.joblib, scores store-years, runs the startup self-check (used by 09 and the API)
               common_model.py, spec_writer.py   shared evaluation helpers; writer of docs/model_spec_d4.md
-src/site/   export of the website's data (01_export_site_data.py) and its check (02_check_export.py)
+src/site/   website data: 00_download_county_income.py, 01_export_site_data.py (with coverage.py) and its check 02_check_export.py
 src/tests/  build_postman.py: builds the Postman collection from docs/model_examples_d4.json
 tests/postman/  Postman collection and environment for the API, with run instructions (README.md)
 frontend/   the website: Next.js (App Router, TypeScript, Tailwind, shadcn/ui); public/data/ holds the committed export
@@ -125,6 +125,11 @@ The ZIP-level RUCA files, the 2025 SNAP-authorized Retailer Access Map and the t
 Hand-made reference files that are committed (they are decisions, not raw data): `data/reference/successor_overrides.csv`
 (record pairs that are never ownership-change successors, each with a reason; read by `03_spells.py` and logged) and
 `src/prep/reference/release_dates.csv` (release dates of the datasets, used by the feature-timing assertion in `05_features.py`).
+
+One more Census file is used by the website only: the ACS 2018-2022 county median household income
+(`data/raw/acs/acs5_2022_nc_county.csv`, table B19013, the same vintage as the website's tract values), fetched by
+[`src/site/00_download_county_income.py`](src/site/00_download_county_income.py) and registered with its checksum under
+`api_downloads` in [`data/sources.yaml`](data/sources.yaml).
 
 ACS 5-year tract tables (2006-2010 through 2018-2022) are not in the manifest: `00_download_acs.py` pulls them from the
 Census API into `data/raw/acs/` and records each vintage's release date and source in `data/raw/acs/manifest.json`
@@ -287,11 +292,18 @@ model info, the 9 valid examples and the 8 invalid requests), runnable in the Po
 Grocery Watch, in `frontend/`, scores the Mecklenburg County grocery stores authorized on Jan 1, 2024 through the live prediction API. Production: https://snap-grocery-exits-nc.vercel.app.
 Four pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, test and validation results, limits and fairness).
 
-**Data.** The site reads three static files in `frontend/public/data/` (stores, census tracts with ACS values and past-exit shading, rates and counts). They come from the repository's processed data:
+**Food-desert layer** ("Shade by: Food desert" on the Store map). For each Mecklenburg census tract, the share of its area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024. Tracts that are low income and more than half beyond 1 mile are outlined, dotted and listed as text (10 of 305). Low income is our adaptation of the test in USDA ERS's [Food Access Research Atlas](https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/): poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022; USDA uses family income against the state or metro median). **Our 1-mile measure, not USDA's official designation.**
+
+**What-if simulator.** "What if this store closed?" (on a receipt, or under the selected store in the list) removes the store's 1-mile circle and shows the area newly beyond 1 mile, with estimated SNAP and no-car households. "Add a store here" (a form, or a tap on the map) shows the area newly covered and scores the new store through the live API with the Check page's input logic, as a store newly authorized on Jan 1, 2024. Geometry runs in the browser ([Turf](https://turfjs.org/)). No other store is rescored, since that would suggest cause and effect. Reset clears the scenario.
+
+Caveats: distances are straight lines; households are assumed evenly spread within each tract (so figures are estimates) and are counted inside Mecklenburg only; tract area includes water. Coverage includes South Carolina stores near the state line; model inputs and receipt distances use North Carolina stores only.
+
+**Data.** The site reads four static files in `frontend/public/data/` (stores; census tracts with ACS values, past-exit shading and coverage; rates and counts; coverage points). They come from the repository's processed and raw data:
 
 ```powershell
-uv run python src/site/01_export_site_data.py    # writes frontend/public/data/*.json; reads the 2024 test rows with a column whitelist (no labels, no end dates)
-uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, any unexpected date, or any record the API would reject
+uv run python src/site/00_download_county_income.py   # once; needs CENSUS_API_KEY in .env
+uv run python src/site/01_export_site_data.py    # writes frontend/public/data/; reads the 2024 test rows with a column whitelist (no labels, no end dates)
+uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, unexpected date, record the API would reject, or coverage figure it cannot reproduce
 ```
 
 Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The 2024 feature columns that were read are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.

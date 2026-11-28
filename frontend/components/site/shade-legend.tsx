@@ -1,3 +1,4 @@
+import { COVERAGE_NOTE } from "@/lib/site";
 import { LOW_DATA_COLOR, MODE_TITLE, NO_SNAP_COLOR, SCALE_LABELS, SHADE_COLORS, type ShadeMode } from "@/lib/shading";
 
 export function ShadeLegend({ mode, className }: { mode: ShadeMode; className?: string }) {
@@ -30,7 +31,12 @@ export function ShadeLegend({ mode, className }: { mode: ShadeMode; className?: 
           </span>
         )}
       </div>
-      {mode === "desert" && <p className="mt-1 text-xs font-medium">Our 1-mile measure, not USDA’s official designation.</p>}
+      {mode === "desert" && (
+        <>
+          <p className="mt-1 text-xs font-medium">Our 1-mile measure, not USDA’s official designation.</p>
+          <p className="mt-1 text-xs text-ink-2">{COVERAGE_NOTE}</p>
+        </>
+      )}
     </div>
   );
 }

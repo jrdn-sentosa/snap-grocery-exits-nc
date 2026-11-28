@@ -7,6 +7,7 @@ import { CalibrationNote } from "@/components/site/calibration-note";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TIER_LABEL, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
 import type { ScenarioResult, ScoreState } from "@/lib/simulator";
+import { COVERAGE_NOTE } from "@/lib/site";
 import type { Meta } from "@/lib/types";
 
 const sqMi = (a: number) => (a > 0 && a < 0.01 ? "under 0.01 sq mi" : `${a.toFixed(2)} sq mi`);
@@ -90,6 +91,8 @@ export function ScenarioPanel({
             </p>
           </>
         )}
+
+        {change && <p className="mt-2 text-xs leading-snug text-ink-2">{COVERAGE_NOTE}</p>}
 
         {result.kind === "add" && (
           <div className="mt-4 border-t-2 border-ink pt-3">
