@@ -56,6 +56,8 @@ src/eda/             # EDA reports, plots.py (figures/), lookup.py (censored sto
 src/model/           # 01-09 (evaluate ... 09_final_refit.py); store_prep.py, serving.py, explain.py, impact.py, common_model.py
 models/              # pipeline.joblib + metadata.json (gitignored; built by 09_final_refit.py)
 src/site/             # D5: 01_export_site_data.py (JSON for the website, 2024 cohort features only), 02_check_export.py
+src/tests/           # build_postman.py: Postman files from docs/model_examples_d4.json (--check for drift)
+tests/postman/       # API tests (collection, environment, README); Newman report in docs/postman/
 frontend/            # D5: Next.js (App Router, TypeScript, Tailwind, shadcn/ui) site on Vercel; public/data/ is the committed export
 app/                 # api.py (FastAPI), modal_api.py, verify_api.py; streamlit_app.py, modal_app.py (dashboard)
 supabase/            # schema.sql

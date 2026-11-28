@@ -1,0 +1,747 @@
+{
+  "info": {
+    "_postman_id": "30a8877e-3d64-4d01-88ca-13470440d3cf",
+    "name": "Grocery Watch API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58295424",
+    "_collection_link": "https://go.postman.co/collection/58295424-30a8877e-3d64-4d01-88ca-13470440d3cf?source=collection_link",
+    "description": "Tests for the SNAP grocery exit risk API. Built by src/tests/build_postman.py from docs/model_examples_d4.json; do not edit by hand. Collection started by Nick Daniels."
+  },
+  "item": [
+    {
+      "name": "health",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"self_check_passed is true\", function () {",
+              "    pm.expect(pm.response.json().self_check_passed).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "health",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Alt-Svc",
+              "value": "h3=\":443\"; ma=2592000"
+            },
+            {
+              "key": "Content-Length",
+              "value": "54"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Date",
+              "value": "Wed, 25 Nov 2026 17:11:10 GMT"
+            },
+            {
+              "key": "Modal-Function-Call-Id",
+              "value": "fc-01M89V0ZJ5GWXZBXGWK6504WAE"
+            },
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "accept-encoding"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"status\": \"ok\",\n  \"self_check_passed\": true,\n  \"problems\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "model-info",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"metadata.sklearn_version is 1.9.1\", function () {",
+              "    pm.expect(pm.response.json().metadata.sklearn_version).to.equal(\"1.9.1\");",
+              "});",
+              "pm.test(\"tier cutoffs are 0.021 and 0.084\", function () {",
+              "    const cutoffs = pm.response.json().metadata.tier_cutoffs;",
+              "    pm.expect(cutoffs.low).to.equal(0.021);",
+              "    pm.expect(cutoffs.high).to.equal(0.084);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/model-info",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "model-info"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "model-info",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/model-info",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "model-info"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Alt-Svc",
+              "value": "h3=\":443\"; ma=2592000"
+            },
+            {
+              "key": "Content-Length",
+              "value": "2820"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Date",
+              "value": "Wed, 25 Nov 2026 17:13:49 GMT"
+            },
+            {
+              "key": "Modal-Function-Call-Id",
+              "value": "fc-01M89V5RVW8MHV78M2C5XCJZ9V"
+            },
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "accept-encoding"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"metadata\": {\n    \"steps\": [\n      \"prep\",\n      \"hgb\"\n    ],\n    \"created\": \"2026-11-17T19:02:40+00:00\",\n    \"sklearn_version\": \"1.9.1\",\n    \"python_version\": \"3.13.5\",\n    \"numpy_version\": \"2.5.4\",\n    \"pandas_version\": \"3.1.0\",\n    \"label\": \"exit_12m\",\n    \"training_years\": [\n      2012,\n      2021\n    ],\n    \"n_train_rows\": 21330,\n    \"n_train_exits\": 857,\n    \"features\": [\n      \"store_type\",\n      \"store_age_years\",\n      \"auth_date_placeholder\",\n      \"n_prior_spells_same_id\",\n      \"n_prior_ownership_changes\",\n      \"chain_size\",\n      \"n_grocery_05mi\",\n      \"n_grocery_1mi\",\n      \"n_convenience_1mi\",\n      \"convenience_to_grocery_ratio_1mi\",\n      \"n_grocery_ends_1mi_prior12m\",\n      \"acs_population\",\n      \"pop_density_sqmi\",\n      \"pct_poverty\",\n      \"median_hh_income\",\n      \"pct_no_vehicle\",\n      \"pct_snap_hh\",\n      \"pct_renter\",\n      \"pct_age_65_plus\",\n      \"unemployment_rate\"\n    ],\n    \"input_columns\": [\n      \"year\",\n      \"store_type\",\n      \"store_age_years\",\n      \"auth_date_placeholder\",\n      \"n_prior_spells_same_id\",\n      \"n_prior_ownership_changes\",\n      \"chain_size\",\n      \"n_grocery_05mi\",\n      \"n_grocery_1mi\",\n      \"n_convenience_1mi\",\n      \"convenience_to_grocery_ratio_1mi\",\n      \"n_grocery_ends_1mi_prior12m\",\n      \"acs_population\",\n      \"pop_density_sqmi\",\n      \"pct_poverty\",\n      \"median_hh_income\",\n      \"pct_no_vehicle\",\n      \"pct_snap_hh\",\n      \"pct_renter\",\n      \"pct_age_65_plus\",\n      \"unemployment_rate\"\n    ],\n    \"context_columns\": [\n      \"dist_other_grocery_jan1_mi\"\n    ],\n    \"tier_cutoffs\": {\n      \"low\": 0.021,\n      \"high\": 0.084,\n      \"base_rate_2012_2018\": 0.042183954078227205\n    },\n    \"calibration\": \"none\",\n    \"settings\": {\n      \"learning_rate\": 0.1,\n      \"max_leaf_nodes\": 2,\n      \"min_samples_leaf\": 100,\n      \"l2_regularization\": 0,\n      \"max_iter\": 300,\n      \"early_stopping\": false,\n      \"categorical_features\": \"from_dtype\",\n      \"random_state\": 2026\n    },\n    \"baseline_log_odds\": -3.173424305254799,\n    \"unemployment_median\": 0.08414766558089033,\n    \"store_type_categories\": [\n      \"Large Grocery Store\",\n      \"Medium Grocery Store\",\n      \"Small Grocery Store\",\n      \"Super Store\",\n      \"Supermarket\"\n    ],\n    \"income_reference_years\": [\n      2012,\n      2013,\n      2014,\n      2015,\n      2016,\n      2017,\n      2018,\n      2019,\n      2020,\n      2021,\n      2022,\n      2023,\n      2024\n    ],\n    \"income_reference_n\": {\n      \"2012\": 2053,\n      \"2013\": 2147,\n      \"2014\": 2167,\n      \"2015\": 2142,\n      \"2016\": 2171,\n      \"2017\": 2147,\n      \"2018\": 2145,\n      \"2019\": 2107,\n      \"2020\": 2119,\n      \"2021\": 2117,\n      \"2022\": 2144,\n      \"2023\": 2162,\n      \"2024\": 2133\n    },\n    \"transformer\": \"store_prep.StoreFeaturePrep (src/model/store_prep.py)\"\n  },\n  \"self_check_passed\": true,\n  \"limits\": [\n    \"Estimates a store's chance of losing SNAP authorization within 12 months of Jan 1, with ownership changes not counted as exits and administrative batch ends counted as exits (exit_12m). It does not say a store will close.\",\n    \"Discrimination is modest: 2012-2018 model validation PR-AUC 0.149 against a 3.5% exit rate; top-50-per-year precision 25%. Say 'higher risk', not 'will exit'.\",\n    \"Fairness: dropping the seven tract demographic inputs did not narrow the majority-Black vs majority-White false-positive gap (4.1% vs 1.5% with them, 4.6% vs 1.2% without, validation, top 50 per year); it is plausibly carried by store type and chain size. To be reported on the test set in D6 (docs/changes_since_d3.md).\",\n    \"The 2022-2024 cohorts have never been scored. The refit model's only evaluation is the D6 test run.\"\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "predict-good",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const expected = [\n    {\n        \"id\": \"ex1\",\n        \"probability\": 0.21719461974312232,\n        \"tier\": \"high\"\n    },\n    {\n        \"id\": \"ex2\",\n        \"probability\": 0.19991935959266402,\n        \"tier\": \"high\"\n    },\n    {\n        \"id\": \"ex3\",\n        \"probability\": 0.13683609021541374,\n        \"tier\": \"high\"\n    },\n    {\n        \"id\": \"ex4\",\n        \"probability\": 0.04043086186520991,\n        \"tier\": \"medium\"\n    },\n    {\n        \"id\": \"ex5\",\n        \"probability\": 0.004941647581647495,\n        \"tier\": \"low\"\n    },\n    {\n        \"id\": \"ex6\",\n        \"probability\": 0.0017586273027234646,\n        \"tier\": \"low\"\n    },\n    {\n        \"id\": \"ex7\",\n        \"probability\": 0.020371121925040765,\n        \"tier\": \"low\"\n    },\n    {\n        \"id\": \"ex8\",\n        \"probability\": 0.1124334611696496,\n        \"tier\": \"high\"\n    },\n    {\n        \"id\": \"ex9\",\n        \"probability\": 0.2056552441878823,\n        \"tier\": \"high\"\n    }\n];",
+              "",
+              "pm.test(\"status is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"returns 9 predictions\", function () {",
+              "    pm.expect(pm.response.json().predictions).to.be.an(\"array\").with.lengthOf(9);",
+              "});",
+              "",
+              "expected.forEach(function (want, i) {",
+              "    pm.test(want.id + \": probability equals expected to 6 decimals\", function () {",
+              "        const got = pm.response.json().predictions[i];",
+              "        pm.expect(got.probability.toFixed(6)).to.equal(want.probability.toFixed(6));",
+              "    });",
+              "    pm.test(want.id + \": tier is \" + want.tier, function () {",
+              "        pm.expect(pm.response.json().predictions[i].tier).to.equal(want.tier);",
+              "    });",
+              "    if (want.tier === \"low\") {",
+              "        pm.test(want.id + \": low tier has an empty reasons list\", function () {",
+              "            pm.expect(pm.response.json().predictions[i].reasons).to.be.an(\"array\").that.is.empty;",
+              "        });",
+              "    }",
+              "});",
+              "",
+              "pm.test(\"every low-tier result has an empty reasons list\", function () {",
+              "    pm.response.json().predictions.filter(p => p.tier === \"low\").forEach(function (p) {",
+              "        pm.expect(p.reasons, \"row \" + p.row).to.be.an(\"array\").that.is.empty;",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2019,\n    \"store_type\": \"Small Grocery Store\",\n    \"store_age_years\": 4.216290212183436,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 2.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 5.0,\n    \"n_convenience_1mi\": 10.0,\n    \"convenience_to_grocery_ratio_1mi\": 1.6666666666666667,\n    \"n_grocery_ends_1mi_prior12m\": 2.0,\n    \"acs_population\": 4072.0,\n    \"pop_density_sqmi\": 5242.685016450795,\n    \"pct_poverty\": 0.27480353634577603,\n    \"median_hh_income\": 35455.0,\n    \"pct_no_vehicle\": 0.12717882504841835,\n    \"pct_snap_hh\": 0.2550032278889606,\n    \"pct_renter\": 0.6668818592640413,\n    \"pct_age_65_plus\": 0.09823182711198428,\n    \"unemployment_rate\": 0.10870566559189314,\n    \"dist_other_grocery_jan1_mi\": 0.013833263777837883\n  },\n  {\n    \"year\": 2020,\n    \"store_type\": \"Small Grocery Store\",\n    \"store_age_years\": 0.405201916495551,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 2.0,\n    \"chain_size\": 1.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 0.0,\n    \"n_convenience_1mi\": 1.0,\n    \"convenience_to_grocery_ratio_1mi\": 1.0,\n    \"n_grocery_ends_1mi_prior12m\": 1.0,\n    \"acs_population\": 3724.0,\n    \"pop_density_sqmi\": 695.3690507379198,\n    \"pct_poverty\": 0.10354149770208164,\n    \"median_hh_income\": 52718.0,\n    \"pct_no_vehicle\": 0.04816678648454349,\n    \"pct_snap_hh\": 0.11574406901509705,\n    \"pct_renter\": 0.36736161035226456,\n    \"pct_age_65_plus\": 0.17749731471535982,\n    \"unemployment_rate\": 0.005474452554744526,\n    \"dist_other_grocery_jan1_mi\": 1.1452164151510478\n  },\n  {\n    \"year\": 2021,\n    \"store_type\": \"Small Grocery Store\",\n    \"store_age_years\": 2.631074606433949,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 1.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 4.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.4,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 3728.0,\n    \"pop_density_sqmi\": 3980.8203076284954,\n    \"pct_poverty\": 0.06749796692870697,\n    \"median_hh_income\": 77125.0,\n    \"pct_no_vehicle\": 0.03852889667250438,\n    \"pct_snap_hh\": 0.016929363689433742,\n    \"pct_renter\": 0.3514302393461763,\n    \"pct_age_65_plus\": 0.11641630901287553,\n    \"unemployment_rate\": 0.012200435729847494,\n    \"dist_other_grocery_jan1_mi\": 0.9453616647816975\n  },\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  },\n  {\n    \"year\": 2019,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 0.024640657084188913,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 60.0,\n    \"n_grocery_05mi\": 1.0,\n    \"n_grocery_1mi\": 1.0,\n    \"n_convenience_1mi\": 4.0,\n    \"convenience_to_grocery_ratio_1mi\": 2.0,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 3643.0,\n    \"pop_density_sqmi\": 2595.3676384826326,\n    \"pct_poverty\": 0.3420258029096898,\n    \"median_hh_income\": 39219.0,\n    \"pct_no_vehicle\": 0.15698587127158556,\n    \"pct_snap_hh\": 0.20486656200941916,\n    \"pct_renter\": 0.5306122448979592,\n    \"pct_age_65_plus\": 0.1065056272303047,\n    \"unemployment_rate\": 0.10941043083900227,\n    \"dist_other_grocery_jan1_mi\": 0.2173661477004939\n  },\n  {\n    \"year\": 2020,\n    \"store_type\": \"Super Store\",\n    \"store_age_years\": null,\n    \"auth_date_placeholder\": 1.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 149.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 0.0,\n    \"n_convenience_1mi\": 0.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.0,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 4770.0,\n    \"pop_density_sqmi\": 3131.4888362879333,\n    \"pct_poverty\": 0.05390777224507469,\n    \"median_hh_income\": 137639.0,\n    \"pct_no_vehicle\": 0.01381074168797954,\n    \"pct_snap_hh\": 0.0,\n    \"pct_renter\": 0.22301790281329922,\n    \"pct_age_65_plus\": 0.19035639412997904,\n    \"unemployment_rate\": 0.013967534918837296,\n    \"dist_other_grocery_jan1_mi\": 1.723001268639622\n  },\n  {\n    \"year\": 2012,\n    \"store_type\": \"Super Store\",\n    \"store_age_years\": null,\n    \"auth_date_placeholder\": 1.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 1.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 0.0,\n    \"n_convenience_1mi\": 0.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.0,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 4676.0,\n    \"pop_density_sqmi\": 191.4274841482487,\n    \"pct_poverty\": 0.0902480752780154,\n    \"median_hh_income\": 51014.0,\n    \"pct_no_vehicle\": 0.039291643608190374,\n    \"pct_snap_hh\": 0.040398450470392915,\n    \"pct_renter\": 0.20420586607636967,\n    \"pct_age_65_plus\": 0.16852010265183917,\n    \"unemployment_rate\": null,\n    \"dist_other_grocery_jan1_mi\": 2.212770763978192\n  },\n  {\n    \"year\": 2020,\n    \"store_type\": \"Small Grocery Store\",\n    \"store_age_years\": null,\n    \"auth_date_placeholder\": 1.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 1.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 0.0,\n    \"n_convenience_1mi\": 0.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.0,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 4689.0,\n    \"pop_density_sqmi\": 36.654722080932146,\n    \"pct_poverty\": 0.22257857601026299,\n    \"median_hh_income\": 32599.0,\n    \"pct_no_vehicle\": 0.12273433454168825,\n    \"pct_snap_hh\": 0.2216468151216986,\n    \"pct_renter\": 0.25996892801657173,\n    \"pct_age_65_plus\": 0.25826402217956923,\n    \"unemployment_rate\": 0.03141671606401897,\n    \"dist_other_grocery_jan1_mi\": 6.585379221773507\n  },\n  {\n    \"year\": 2019,\n    \"store_type\": \"Small Grocery Store\",\n    \"store_age_years\": 3.2799452429842573,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 1.0,\n    \"n_grocery_05mi\": 0.0,\n    \"n_grocery_1mi\": 0.0,\n    \"n_convenience_1mi\": 1.0,\n    \"convenience_to_grocery_ratio_1mi\": 1.0,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 1695.0,\n    \"pop_density_sqmi\": 32.46432603045412,\n    \"pct_poverty\": 0.18575667655786351,\n    \"median_hh_income\": 49120.0,\n    \"pct_no_vehicle\": 0.024531024531024532,\n    \"pct_snap_hh\": 0.1774891774891775,\n    \"pct_renter\": 0.2597402597402597,\n    \"pct_age_65_plus\": 0.15693215339233038,\n    \"unemployment_rate\": 0.14852752880921896,\n    \"dist_other_grocery_jan1_mi\": 6.085278047417806\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad1: unknown store_type",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names store_type\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"store_type\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Gas Station\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad2: cohort year after the reference range",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names year\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"year\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2027,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "predict-bad bad2: cohort year after the reference range",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"year\": 2027,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/predict",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "predict"
+              ]
+            }
+          },
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Alt-Svc",
+              "value": "h3=\":443\"; ma=2592000"
+            },
+            {
+              "key": "Content-Length",
+              "value": "145"
+            },
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Date",
+              "value": "Wed, 25 Nov 2026 17:53:42 GMT"
+            },
+            {
+              "key": "Modal-Function-Call-Id",
+              "value": "fc-01M89XF2G7C5X61P5VF19E4C8E"
+            },
+            {
+              "key": "Vary",
+              "value": "Origin"
+            },
+            {
+              "key": "Vary",
+              "value": "accept-encoding"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": [\n    {\n      \"type\": \"less_than_equal\",\n      \"loc\": [\n        \"body\",\n        0,\n        \"year\"\n      ],\n      \"msg\": \"Input should be less than or equal to 2024\",\n      \"input\": 2027,\n      \"ctx\": {\n        \"le\": 2024\n      }\n    }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "predict-bad bad3: cohort year before the reference range",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names year\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"year\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2011,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad4: required field missing (chain_size key absent)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names chain_size\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"chain_size\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad5: negative store age",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names store_age_years\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"store_age_years\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": -1.5,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad6: share above 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names pct_poverty\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"pct_poverty\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 1.2,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad7: non-numeric value for a numeric field",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names n_grocery_05mi\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"n_grocery_05mi\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": 0.0,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": \"abc\",\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "predict-bad bad8: null for a field that may not be null",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"status is 422\", function () {",
+              "    pm.response.to.have.status(422);",
+              "});",
+              "pm.test(\"status is not 500\", function () {",
+              "    pm.expect(pm.response.code).to.not.equal(500);",
+              "});",
+              "pm.test(\"detail[].loc names n_prior_spells_same_id\", function () {",
+              "    const detail = pm.response.json().detail;",
+              "    pm.expect(detail).to.be.an(\"array\").that.is.not.empty;",
+              "    const named = detail.flatMap(d => d.loc);",
+              "    pm.expect(named).to.include(\"n_prior_spells_same_id\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "[\n  {\n    \"year\": 2020,\n    \"store_type\": \"Supermarket\",\n    \"store_age_years\": 3.482546201232033,\n    \"auth_date_placeholder\": 0.0,\n    \"n_prior_spells_same_id\": null,\n    \"n_prior_ownership_changes\": 0.0,\n    \"chain_size\": 12.0,\n    \"n_grocery_05mi\": 2.0,\n    \"n_grocery_1mi\": 2.0,\n    \"n_convenience_1mi\": 2.0,\n    \"convenience_to_grocery_ratio_1mi\": 0.6666666666666666,\n    \"n_grocery_ends_1mi_prior12m\": 0.0,\n    \"acs_population\": 5168.0,\n    \"pop_density_sqmi\": 933.8268527393552,\n    \"pct_poverty\": 0.23989849697442905,\n    \"median_hh_income\": 48783.0,\n    \"pct_no_vehicle\": 0.05344295991778006,\n    \"pct_snap_hh\": 0.19424460431654678,\n    \"pct_renter\": 0.4028776978417266,\n    \"pct_age_65_plus\": 0.18188854489164086,\n    \"unemployment_rate\": 0.07149240393208221,\n    \"dist_other_grocery_jan1_mi\": 0.17388249998788136\n  }\n]",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

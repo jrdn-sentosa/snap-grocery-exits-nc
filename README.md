@@ -12,6 +12,8 @@ Model evaluation results are in [`docs/model_results.md`](docs/model_results.md)
 [`docs/model_note_d3.md`](docs/model_note_d3.md). Later fixes and their effect on the results are in
 [`docs/changes_since_d3.md`](docs/changes_since_d3.md).
 
+Built by Nick Daniels, Feyruz Habteab, Eric Ho, Vishnu Inuganti, Hailey McCall, Jordan Sentosa.
+
 **Final model.** The model is frozen. Under the pre-set rule (mean rolling-fold PR-AUC inside 2012-2018, label `exit_12m`)
 **gradient-boosted trees** are selected (fold PR-AUC 0.155 vs 0.147 for logistic regression), with the settings found in that rerun:
 learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed. Nothing was
@@ -45,6 +47,8 @@ src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 0
               serving.py     loads models/pipeline.joblib, scores store-years, runs the startup self-check (used by 09 and the API)
               common_model.py, spec_writer.py   shared evaluation helpers; writer of docs/model_spec_d4.md
 src/site/   export of the website's data (01_export_site_data.py) and its check (02_check_export.py)
+src/tests/  build_postman.py: builds the Postman collection from docs/model_examples_d4.json
+tests/postman/  Postman collection and environment for the API, with run instructions (README.md)
 frontend/   the website: Next.js (App Router, TypeScript, Tailwind, shadcn/ui); public/data/ holds the committed export
 supabase/   schema.sql, the database schema
 .streamlit/ Streamlit config (config.toml); secrets.toml is gitignored
@@ -240,6 +244,10 @@ The verifier also starts a throwaway local server with `MODEL_DIR` pointing at a
 
 The latest run is in [`docs/api_verification.md`](docs/api_verification.md): **PASS** locally and deployed, with 9/9 examples
 identical to `expected` and 8/8 invalid requests rejected with 422.
+
+**Postman.** [`tests/postman/`](tests/postman/README.md) holds a collection and environment that test the deployed API (health,
+model info, the 9 valid examples and the 8 invalid requests), runnable in the Postman app or with Newman. The saved Newman run is in
+[`docs/postman/newman-report.txt`](docs/postman/newman-report.txt) (JUnit XML beside it).
 
 ## Website (Next.js on Vercel)
 
