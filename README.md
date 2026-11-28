@@ -3,7 +3,7 @@
 Using only information available on January 1 of each year, can we predict which SNAP-authorized grocery
 stores in North Carolina will lose SNAP authorization within the next 12 months more accurately than the
 historical exit rate for their store type? Charlotte-Mecklenburg is the focus area. Cohorts are 2008-2024
-with a fixed chronological split (train 2008-2018, validation 2019-2021, test 2022-2024, reserved).
+with a fixed chronological split (train 2008-2018, validation 2019-2021, test 2022-2024, evaluated once).
 
 Project rules, labels and feature-timing rules are in [`CLAUDE.md`](CLAUDE.md); the cleaning log is in
 [`docs/cleaning_log.md`](docs/cleaning_log.md). The data note is [`docs/data_note_d2.md`](docs/data_note_d2.md).
@@ -14,12 +14,45 @@ Model evaluation results are in [`docs/model_results.md`](docs/model_results.md)
 
 Built by Nick Daniels, Feyruz Habteab, Eric Ho, Vishnu Inuganti, Hailey McCall, Jordan Sentosa.
 
+## Test results (2022-2024)
+
+The frozen model was evaluated once, on 2026-11-28, against the store-type historical rate on the same store-years. The measures were
+fixed beforehand ([`docs/test_evaluation_plan.md`](docs/test_evaluation_plan.md)); every figure here is from
+[`docs/test_results.md`](docs/test_results.md).
+
+**Answer: yes, the model is more accurate than the store type's historical rate, by a modest margin.**
+
+| Label | Store-years / exits | Model PR-AUC | Baseline PR-AUC | Difference (95% CI) |
+|---|---|---|---|---|
+| `exit_12m` (primary) | 6,445 / 171 | 0.102 | 0.075 | +0.027 (+0.015 to +0.051) |
+| `exit_12m_strict` | 6,412 / 138 | 0.081 | 0.055 | +0.025 (+0.016 to +0.048) |
+
+The rest refers to `exit_12m`:
+
+- **Tiers stay in order:** observed exit rate low 0.3% (10 / 3,119), medium 3.1% (81 / 2,606), high 11.1% (80 / 720).
+- **Top 50 statewide per year:** the model caught 25 exits in 150 flags. The baseline caught 7, which understates it: it ties all stores
+  of a type, so its flags are a random tie-break among small grocery stores. Those had 77 exits in 674 store-years, so a random pick of
+  150 would catch about 17.
+- **Mecklenburg top 10 per year:** 4 of 30 flags for the model, 3 for the baseline (22 exits).
+- **Access:** only 1 of the 27 exits that left no other SNAP grocery within 1.00 mile was in the model's top 50 (baseline: also 1).
+- **Calibration:** probabilities ran about 40% higher than observed exit rates (mean predicted 3.70% vs 2.65%; slope 1.10). Use them to
+  compare stores, not as exact odds. Nothing was recalibrated; recalibration is future work. Brier 0.0249 vs 0.0252 (on
+  `exit_12m_strict` the baseline's was slightly better, 0.0206 vs 0.0209).
+- **Bias (a), tract majority, top 50:** false-positive rate 4.7% (34 / 726) in majority-Black vs 1.4% (55 / 3,974) in majority-White
+  tracts (baseline 3.0%, 22 / 726, vs 1.7%, 69 / 3,974); precision 19.0% (8 / 42) vs 15.4% (10 / 65).
+- **Bias (b), small independent stores** (Small Grocery Store, no other NC SNAP retailer with the same name): 9.9% of store-years and
+  42.7% of exits, but 94% of flags (141 / 150); false-positive rate 20.9% (118 / 565). All 150 flags were small grocery stores.
+
+Future work: recalibrate the probabilities; score the Jan 1, 2026 cohort
+([`docs/plans/site_2026_cohort.md`](docs/plans/site_2026_cohort.md), dropped for this submission). Any later model change cannot treat
+2022-2024 as an unseen test.
+
 **Final model.** The model is frozen. Under the pre-set rule (mean rolling-fold PR-AUC inside 2012-2018, label `exit_12m`)
 **gradient-boosted trees** are selected (fold PR-AUC 0.155 vs 0.147 for logistic regression), with the settings found in that rerun:
 learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed. Nothing was
 re-tuned or re-selected on validation. The final model is **refit on cohorts 2012-2021** and saved as **one fitted sklearn Pipeline,
 `StoreFeaturePrep` -> `HistGradientBoostingClassifier`** (`models/pipeline.joblib`, gitignored, rebuilt deterministically). The refit
-model cannot be evaluated on validation; it is evaluated once, on the reserved 2022-2024 test years, after all modeling choices are fixed.
+model cannot be evaluated on validation; it was evaluated once, on the 2022-2024 test years, after all modeling choices were fixed (results above).
 - Model spec (inputs, units, outputs, tiers, versions): [`docs/model_spec_d4.md`](docs/model_spec_d4.md)
 - Fixed example inputs and expected outputs: [`docs/model_examples_d4.json`](docs/model_examples_d4.json)
 - Changes after the model evaluation, and pre-registered follow-up analyses: [`docs/changes_since_d3.md`](docs/changes_since_d3.md)
@@ -32,7 +65,7 @@ models/     pipeline.joblib and metadata.json: the final fitted Pipeline (gitign
 data/       sources.yaml: every raw file with its download URL and SHA-256 checksum
   raw/        downloaded source files (gitignored; fetched by src/prep/download_raw.py)
   interim/    cleaned retailer, spell and panel tables (gitignored; rebuilt by scripts)
-  processed/  store-year train/validation and reserved test files (gitignored; rebuilt)
+  processed/  store-year train/validation and test files (gitignored; rebuilt)
   reference/  successor_overrides.csv, the committed decision list of non-successor pairs
 docs/       cleaning log, data dictionary, label-rule revisions, batch/gap/feature-association
             reports, plot interpretations, project proposal, test-reservation log
@@ -46,7 +79,7 @@ src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 0
               impact.py      Jan-1 access-impact score (percentile ranks against a fixed reference)
               serving.py     loads models/pipeline.joblib, scores store-years, runs the startup self-check (used by 09 and the API)
               common_model.py, spec_writer.py   shared evaluation helpers; writer of docs/model_spec_d4.md
-src/site/   export of the website's data (01_export_site_data.py) and its check (02_check_export.py)
+src/site/   website data: 00_download_county_income.py, 01_export_site_data.py (with coverage.py) and its check 02_check_export.py
 src/tests/  build_postman.py: builds the Postman collection from docs/model_examples_d4.json
 tests/postman/  Postman collection and environment for the API, with run instructions (README.md)
 frontend/   the website: Next.js (App Router, TypeScript, Tailwind, shadcn/ui); public/data/ holds the committed export
@@ -93,6 +126,11 @@ Hand-made reference files that are committed (they are decisions, not raw data):
 (record pairs that are never ownership-change successors, each with a reason; read by `03_spells.py` and logged) and
 `src/prep/reference/release_dates.csv` (release dates of the datasets, used by the feature-timing assertion in `05_features.py`).
 
+One more Census file is used by the website only: the ACS 2018-2022 county median household income
+(`data/raw/acs/acs5_2022_nc_county.csv`, table B19013, the same vintage as the website's tract values), fetched by
+[`src/site/00_download_county_income.py`](src/site/00_download_county_income.py) and registered with its checksum under
+`api_downloads` in [`data/sources.yaml`](data/sources.yaml).
+
 ACS 5-year tract tables (2006-2010 through 2018-2022) are not in the manifest: `00_download_acs.py` pulls them from the
 Census API into `data/raw/acs/` and records each vintage's release date and source in `data/raw/acs/manifest.json`
 (it needs a free [Census API key](https://api.census.gov/data/key_signup.html) in `.env` as `CENSUS_API_KEY`).
@@ -132,7 +170,7 @@ uv run python src/prep/00_download_acs.py
 uv run python src/prep/01_load.py       # SNAP CSV -> NC; RUCA tract tables
 uv run python src/prep/02_clean.py      # cleaning rules, all NC retailers
 uv run python src/prep/03_spells.py     # authorization periods -> spells, ownership changes (reads data/reference/successor_overrides.csv)
-uv run python src/prep/04_panel.py      # store-years, tracts, labels, train/validation vs reserved test split
+uv run python src/prep/04_panel.py      # store-years, tracts, labels, train/validation vs test split
 uv run python src/prep/05_features.py   # Jan-1 features -> data/processed/store_year_*.parquet
 uv run python src/prep/05b_location_gaps.py   # days each store location went without SNAP after a grocery record ended (through 2021 only)
 uv run python src/prep/05c_new_features.py   # candidate features (not in the frozen model)
@@ -172,12 +210,12 @@ uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/
 `docs/model_spec_d4.md`, `docs/model_examples_d4.json` and `docs/refit_tier_shares.md`, and asserts that the Pipeline reproduces a bare
 model's predictions and that a fresh process loads the bundle and passes the self-check.
 
-The reserved test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
-never loaded to Supabase and no outcome statistic, plot or summary is computed from it. The prep scripts 05, 05c and 05d also compute
+The test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
+never loaded to Supabase. The only outcome statistics computed from it are the single D6 evaluation (`src/model/12_test_evaluation.py`). The prep scripts 05, 05c and 05d also compute
 feature and context columns for the test rows, using only information available on January 1 of each year; no feature code reads a
 label, end date or outcome column (05 carries the panel's label columns through to the file without examining them). The one direct read
 of the test file for modeling is `year` and `median_hh_income`, used by `09_final_refit.py` to build the income references for the
-2012-2024 cohorts, logged in [`docs/test_reservation_log.md`](docs/test_reservation_log.md). The test years are evaluated once, after all modeling choices are fixed.
+2012-2024 cohorts, logged in [`docs/test_reservation_log.md`](docs/test_reservation_log.md). The test years were evaluated once (2026-11-28), after all modeling choices were fixed; the script refuses to run again.
 
 ## Prediction API
 
@@ -252,13 +290,20 @@ model info, the 9 valid examples and the 8 invalid requests), runnable in the Po
 ## Website (Next.js on Vercel)
 
 Grocery Watch, in `frontend/`, scores the Mecklenburg County grocery stores authorized on Jan 1, 2024 through the live prediction API. Production: https://snap-grocery-exits-nc.vercel.app.
-Four pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, validation-only results, limits and fairness).
+Four pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, test and validation results, limits and fairness).
 
-**Data.** The site reads three static files in `frontend/public/data/` (stores, census tracts with ACS values and past-exit shading, rates and counts). They come from the repository's processed data:
+**Food-desert layer** ("Shade by: Food desert" on the Store map). For each Mecklenburg census tract, the share of its area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024. Tracts that are low income and more than half beyond 1 mile are outlined, dotted and listed as text (10 of 305). Low income is our adaptation of the test in USDA ERS's [Food Access Research Atlas](https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/): poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022; USDA uses family income against the state or metro median). **Our 1-mile measure, not USDA's official designation.**
+
+**What-if simulator.** "What if this store closed?" (on a receipt, or under the selected store in the list) removes the store's 1-mile circle and shows the area newly beyond 1 mile, with estimated SNAP and no-car households. "Add a store here" (a form, or a tap on the map) shows the area newly covered and scores the new store through the live API with the Check page's input logic, as a store newly authorized on Jan 1, 2024. Geometry runs in the browser ([Turf](https://turfjs.org/)). No other store is rescored, since that would suggest cause and effect. Reset clears the scenario.
+
+Caveats: distances are straight lines; households are assumed evenly spread within each tract (so figures are estimates) and are counted inside Mecklenburg only; tract area includes water. Coverage includes South Carolina stores near the state line; model inputs and receipt distances use North Carolina stores only.
+
+**Data.** The site reads four static files in `frontend/public/data/` (stores; census tracts with ACS values, past-exit shading and coverage; rates and counts; coverage points). They come from the repository's processed and raw data:
 
 ```powershell
-uv run python src/site/01_export_site_data.py    # writes frontend/public/data/*.json; reads the 2024 test rows with a column whitelist (no labels, no end dates)
-uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, any unexpected date, or any record the API would reject
+uv run python src/site/00_download_county_income.py   # once; needs CENSUS_API_KEY in .env
+uv run python src/site/01_export_site_data.py    # writes frontend/public/data/; reads the 2024 test rows with a column whitelist (no labels, no end dates)
+uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, unexpected date, record the API would reject, or coverage figure it cannot reproduce
 ```
 
 Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The 2024 feature columns that were read are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
@@ -279,8 +324,8 @@ npm run lint ; npx tsc --noEmit ; npm run build
 
 ## Dashboard (Supabase, Streamlit, Modal)
 
-The dashboard shows data through 2021-12-31 only (train and validation cohorts; the 2022-2024 test cohorts are reserved and
-never loaded). It reads from Supabase with the publishable key and refuses to run with a secret / service-role key.
+The dashboard shows data through 2021-12-31 only (train and validation cohorts; the 2022-2024 test cohorts are
+not loaded). It reads from Supabase with the publishable key and refuses to run with a secret / service-role key.
 
 ```bash
 # 1. once: run supabase/schema.sql in the Supabase SQL editor (creates store_year, snap_retailers_nc, cleaning_log, data_meta, location_gap; safe to re-run)

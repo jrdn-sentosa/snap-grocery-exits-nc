@@ -1,6 +1,6 @@
 import type { Row } from "./derived";
 import { displayName, isGap } from "./format";
-import { SUPPORT_NOTE } from "./site";
+import { CALIBRATION_NOTE, SUPPORT_NOTE } from "./site";
 
 function cell(v: string | number | boolean | null | undefined): string {
   if (v == null) return "";
@@ -11,6 +11,9 @@ function cell(v: string | number | boolean | null | undefined): string {
 }
 
 const mi = (d: number | null | undefined) => (d == null ? null : d.toFixed(2)); // two decimals, as on the page
+
+// plain ASCII, so the file reads correctly in spreadsheet programs that do not assume UTF-8
+const CSV_NOTE = `${CALIBRATION_NOTE.replace("–", "-").replace("’", "'")} ${SUPPORT_NOTE}`;
 
 /** The outreach list as CSV, in the order given (rank 1 first). Scores are as of Jan 1, 2024. `store` is the cleaned display name, `usda_name` the raw USDA name. */
 export function outreachCsv(ranked: Row[]): string {
@@ -25,7 +28,7 @@ export function outreachCsv(ranked: Row[]): string {
       i + 1, store.record_id, displayName(store.name), store.name, store.store_type, store.address, store.zip, pred ? +pred.probability.toFixed(4) : null, pred?.tier,
       typical != null ? +typical.toFixed(4) : null, pred ? +pred.impact.toFixed(3) : null, pred ? +pred.priority.toFixed(4) : null,
       mi(d), d == null ? null : isGap(d), store.context.tract_snap_households, store.context.tract_no_car_households,
-      alt ? displayName(alt.name) : null, mi(alt?.distance_mi), "2024-01-01", SUPPORT_NOTE,
+      alt ? displayName(alt.name) : null, mi(alt?.distance_mi), "2024-01-01", CSV_NOTE,
     ].map(cell).join(",");
   });
   return [head.join(","), ...lines].join("\r\n") + "\r\n";

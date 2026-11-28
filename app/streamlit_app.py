@@ -3,7 +3,7 @@
 Reads ONLY from Supabase, with the public (publishable / anon) key SUPABASE_KEY. The service-role key that
 src/prep/06_load_supabase.py uses to write is never read here, and the app refuses to run if SUPABASE_KEY is one.
 Data through 2021-12-31: train (2008-2018) and validation (2019-2021) cohorts only; the 2022-2024 test cohorts are
-reserved and not in the database.
+not in the database (their results are in docs/test_results.md).
 
 Run locally:  uv run python -m streamlit run app/streamlit_app.py     (settings from .env; on Modal they come from a secret)
 Windows: if Smart App Control blocks an .exe launcher, use python -m <tool> instead.
@@ -309,7 +309,7 @@ except Exception as exc:
     st.stop()
 
 DATA_THROUGH = meta.get("data_through", FALLBACK_DATA_THROUGH)
-TEST_NOTE = "The most recent years are held back for testing and are not shown."
+TEST_NOTE = "This dashboard shows data through 2021. The 2022-2024 test results are in docs/test_results.md."
 _span = lambda split: (lambda y: f"{int(y.min())}-{int(y.max())}")(sy_all.loc[sy_all["split"] == split, "year"])  # noqa: E731
 TRAIN_SPAN, VAL_SPAN = _span("train"), _span("validation")
 # shown on every view, small: it sits above the tabs

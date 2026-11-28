@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, predict } from "@/lib/api";
 import { FIELD_KEYS, FIELD_LABEL, ERROR_HOME, applyTract, asRecord, blankForm, buildRecord, buildVariants, formFromStore, typicalChainSize, type FieldKey, type FormState, type Variant } from "@/lib/check";
 import { useMeta, useScores, useStores, useTracts } from "@/lib/data";
+import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TIER_TEXT, TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct, fmtRate } from "@/lib/format";
 import { SCORE_YEAR } from "@/lib/site";
 import type { Prediction, StoreType } from "@/lib/types";
@@ -417,6 +418,8 @@ export function CheckForm() {
                     </div>
                   )}
                 </div>
+
+                <CalibrationNote className="mt-3" />
 
                 <hr className="my-4 border-dashed border-rule" />
                 <p className="label-mono">How the score shifts if…</p>

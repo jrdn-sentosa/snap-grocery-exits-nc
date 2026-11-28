@@ -96,6 +96,21 @@
   "gap_exits": 7,
   "share": 0.0534
  },
+ "coverage": {
+  "radius_mi": 1.0,
+  "county_median_hh_income": 79265.0,
+  "poverty_at_least": 0.2,
+  "income_at_most_share_of_county": 0.8,
+  "mostly_uncovered_over": 0.5,
+  "nc_groceries": 297,
+  "sc_groceries": 29,
+  "tracts_low_income": 97,
+  "tracts_low_income_unknown": 3,
+  "tracts_mostly_uncovered": 70,
+  "tracts_highlighted": 10,
+  "definition": "Low income: tract poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income against the state or metro-area median.",
+  "definition_source": "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/"
+ },
  "shading": {
   "years": [
    2008,

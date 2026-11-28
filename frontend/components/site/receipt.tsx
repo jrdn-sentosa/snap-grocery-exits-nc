@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Link2, Printer } from "lucide-react";
+import { ArrowDown, ArrowUp, Link2, Printer, Store as StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Barcode } from "@/components/site/barcode";
+import { CalibrationNote } from "@/components/site/calibration-note";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Row } from "@/lib/derived";
@@ -26,6 +27,33 @@ function Line({ label, value, sub }: { label: string; value: React.ReactNode; su
   );
 }
 
+/** "What if this store closed?": on the receipt, and again in the store list so a keyboard user does not have to travel back. */
+export function CloseStoreButton({ row, active, status, onClose, onRetry }: { row: Row; active: boolean; status: "loading" | "ready" | "error"; onClose: () => void; onRetry: () => void }) {
+  const noSpot = row.store.lat == null || row.store.lon == null;
+  if (status === "error")
+    return (
+      <p role="alert" className="text-sm text-tomato">
+        The what-if map data did not load.{" "}
+        <button type="button" onClick={onRetry} className="min-h-11 underline underline-offset-2">
+          Try again
+        </button>
+      </p>
+    );
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      disabled={status === "loading" || noSpot}
+      aria-pressed={active}
+      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border-2 border-ink bg-paper-light px-3 text-sm font-medium hover:bg-paper disabled:opacity-60"
+    >
+      <StoreIcon className="size-4" aria-hidden />
+      {noSpot ? "No map location for this store" : status === "loading" ? "Loading what-if map data…" : "What if this store closed?"}
+      <span className="sr-only"> ({displayName(row.store.name)})</span>
+    </button>
+  );
+}
+
 export function ReceiptSkeleton() {
   return (
     <div className="space-y-3 border border-rule bg-paper-light p-5" aria-busy="true" aria-label="Loading store details">
@@ -40,7 +68,7 @@ export function ReceiptSkeleton() {
   );
 }
 
-export function Receipt({ row, scoresLoading }: { row: Row; scoresLoading?: boolean }) {
+export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresLoading?: boolean; closeAction?: React.ReactNode }) {
   const { store, pred, pct, typical } = row;
   const c = store.context;
   const dist = c.dist_next_grocery_mi;
@@ -88,6 +116,7 @@ export function Receipt({ row, scoresLoading }: { row: Row; scoresLoading?: bool
               {typical != null && <Line label={`Typical ${TYPE_SHORT[store.store_type].toLowerCase()}`} value={fmtRate(typical)} />}
               {pct != null && <Line label="Riskier than" value={`${pct}% of Mecklenburg stores`} />}
             </div>
+            <CalibrationNote className="mt-3" />
           </>
         ) : scoresLoading ? (
           <Skeleton className="mt-2 h-14 w-full" />
@@ -133,7 +162,9 @@ export function Receipt({ row, scoresLoading }: { row: Row; scoresLoading?: bool
         />
       </article>
 
-      <div className="no-print mt-4 flex gap-2">
+      {closeAction && <div className="no-print mt-4">{closeAction}</div>}
+
+      <div className="no-print mt-4 flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={copyLink}>
           <Link2 aria-hidden /> {copied ? "Link copied" : "Copy link"}
         </Button>

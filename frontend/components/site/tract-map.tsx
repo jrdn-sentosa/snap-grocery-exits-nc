@@ -1,14 +1,25 @@
 "use client";
 
 import { geoCircle, geoMercator, geoPath } from "d3-geo";
-import { select } from "d3-selection";
+import { pointer, select } from "d3-selection";
 import { zoom as d3zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { displayName } from "@/lib/format";
 import { classify, type ShadeMode } from "@/lib/shading";
 import type { Row } from "@/lib/derived";
-import type { Tier, TractsFile } from "@/lib/types";
+import type { LonLat, Tier, TractsFile } from "@/lib/types";
+
+/** What a simulator scenario draws on the map. */
+export interface Overlay {
+  /** "lost": would newly be beyond 1 mile (a store closed); "gained": newly within 1 mile (a store added) */
+  tone: "lost" | "gained";
+  geometry: GeoJSON.MultiPolygon | null;
+  center: LonLat;
+  /** the store removed in a close scenario: its dot is crossed out and its 1-mile circle is gone */
+  closedId?: string;
+}
+const TONE = { lost: { fill: "#4b2e83", stroke: "#2d1a57" }, gained: { fill: "#0f766e", stroke: "#064e48" } };
 
 const W = 800;
 const H = 1000;
@@ -32,9 +43,12 @@ interface Props {
   /** hero: a decorative, non-interactive backdrop cropped to fill its box */
   decorative?: boolean;
   className?: string;
+  overlay?: Overlay | null;
+  /** when set, the next click on the map picks a spot instead of selecting a store */
+  onPlace?: (at: LonLat) => void;
 }
 
-export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, decorative, className }: Props) {
+export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, decorative, className, overlay, onPlace }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
@@ -49,6 +63,7 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
         d: pathGen(f as never) ?? "",
         cls: classify(f.properties, mode),
         name: f.properties.name,
+        flagged: mode === "desert" && f.properties.low_income_uncovered,
       })),
     [tracts, pathGen, mode],
   );
@@ -63,11 +78,19 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     [rows, projection],
   );
   const selected = pts.find((p) => p.r.store.record_id === selectedId);
+  // the 1-mile circle: around the added store, otherwise around the selected one; a closed store has none
+  const ringAt: LonLat | null =
+    overlay?.tone === "gained" ? overlay.center : selected && selected.r.store.record_id !== overlay?.closedId ? [selected.r.store.lon!, selected.r.store.lat!] : null;
+  const ringLon = ringAt?.[0];
+  const ringLat = ringAt?.[1];
   const ring = useMemo(() => {
-    if (!selected) return null;
-    const c = geoCircle().center([selected.r.store.lon!, selected.r.store.lat!]).radius(MILE_DEG).precision(2)();
+    if (ringLon == null || ringLat == null) return null;
+    const c = geoCircle().center([ringLon, ringLat]).radius(MILE_DEG).precision(2)();
     return pathGen(c as never);
-  }, [selected, pathGen]);
+  }, [ringLon, ringLat, pathGen]);
+  const changed = overlay?.geometry;
+  const changedPath = useMemo(() => (changed ? pathGen(changed as never) : null), [changed, pathGen]);
+  const marker = overlay ? projection(overlay.center) : null;
 
   useEffect(() => {
     if (decorative || !svgRef.current) return;
@@ -100,6 +123,26 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
+  // bring a new scenario into view
+  const cx = overlay?.center[0];
+  const cy = overlay?.center[1];
+  useEffect(() => {
+    if (cx == null || cy == null || !svgRef.current || !zoomRef.current) return;
+    const p = projection([cx, cy]);
+    if (!p) return;
+    select(svgRef.current).call(zoomRef.current.transform, zoomIdentity.translate(W / 2 - p[0] * 3, H / 2 - p[1] * 3).scale(3));
+  }, [cx, cy, projection]);
+
+  function place(e: React.MouseEvent) {
+    if (!onPlace || !svgRef.current) return;
+    const [mx, my] = pointer(e.nativeEvent, svgRef.current);
+    const at = projection.invert?.([(mx - t.x) / t.k, (my - t.y) / t.k]);
+    if (at) onPlace([Math.round(at[0] * 1e5) / 1e5, Math.round(at[1] * 1e5) / 1e5]);
+  }
+  const pick = (id: string) => {
+    if (!onPlace) onSelect?.(id);
+  };
+
   const tf = `translate(${t.x} ${t.y}) scale(${t.k})`;
   const pos = selected ? { left: ((selected.x * t.k + t.x) / W) * 100, top: ((selected.y * t.k + t.y) / H) * 100 } : null;
 
@@ -109,7 +152,8 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio={decorative ? "xMidYMid slice" : "xMidYMid meet"}
-        className={`h-full w-full ${decorative ? "" : "cursor-grab touch-none active:cursor-grabbing"}`}
+        className={`h-full w-full ${decorative ? "" : onPlace ? "cursor-crosshair touch-none" : "cursor-grab touch-none active:cursor-grabbing"}`}
+        onClick={onPlace ? place : undefined}
         role={decorative ? "presentation" : "img"}
         aria-hidden={decorative || undefined}
         aria-label={decorative ? undefined : "Map of Mecklenburg County census tracts with SNAP grocery stores. Use the store list for keyboard access."}
@@ -120,6 +164,10 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
             <rect width="7" height="7" fill="#f4efe3" />
             <line x1="0" y1="0" x2="0" y2="7" stroke="#cfc6b0" strokeWidth="2" />
           </pattern>
+          {/* highlighted tracts carry dots as well as a heavy outline, so they do not rely on color */}
+          <pattern id={`${hatchId}-flag`} width={8 / t.k} height={8 / t.k} patternUnits="userSpaceOnUse">
+            <circle cx={4 / t.k} cy={4 / t.k} r={1.4 / t.k} fill="#1c2b22" />
+          </pattern>
         </defs>
         <g transform={tf}>
           {paths.map((p) => (
@@ -127,7 +175,18 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
               {!decorative && <title>{`${p.name}: ${p.cls.label}`}</title>}
             </path>
           ))}
-          {!decorative && ring && <path d={ring} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />}
+          {!decorative &&
+            paths
+              .filter((p) => p.flagged)
+              .map((p) => (
+                <path key={`flag-${p.id}`} d={p.d} fill={`url(#${hatchId}-flag)`} stroke="#1c2b22" strokeWidth={2.5} vectorEffect="non-scaling-stroke" data-flagged-tract={p.id}>
+                  <title>{`${p.name}: ${p.cls.label}`}</title>
+                </path>
+              ))}
+          {!decorative && overlay && changedPath && (
+            <path d={changedPath} fill={TONE[overlay.tone].fill} fillOpacity={0.55} stroke={TONE[overlay.tone].stroke} strokeWidth={0.75} vectorEffect="non-scaling-stroke" data-change={overlay.tone} />
+          )}
+          {!decorative && ring && <path d={ring} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" data-ring />}
           {!decorative &&
             pts.map(({ r, x, y }) => {
               const d = DOT[r.pred?.tier ?? "none"];
@@ -135,7 +194,7 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
               const isSel = r.store.record_id === selectedId;
               return (
                 <g key={r.store.record_id} opacity={dim ? 0.25 : 1}>
-                <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => onSelect?.(r.store.record_id)} className="cursor-pointer" aria-hidden />
+                <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => pick(r.store.record_id)} className="cursor-pointer" aria-hidden />
                 <circle
                   cx={x}
                   cy={y}
@@ -145,15 +204,21 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
                   strokeWidth={(isSel ? 2.5 : 1.5) / Math.sqrt(t.k)}
                   strokeDasharray={r.pred ? undefined : "2 2"}
                   className="cursor-pointer"
-                  onClick={() => onSelect?.(r.store.record_id)}
+                  onClick={() => pick(r.store.record_id)}
                   aria-hidden
                 />
+                {r.store.record_id === overlay?.closedId && (
+                  <path d={`M ${x - 11 / Math.sqrt(t.k)} ${y - 11 / Math.sqrt(t.k)} l ${22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)} m 0 ${-22 / Math.sqrt(t.k)} l ${-22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)}`} stroke="#1c2b22" strokeWidth={4 / Math.sqrt(t.k)} data-closed />
+                )}
                 </g>
               );
             })}
+          {!decorative && overlay?.tone === "gained" && marker && (
+            <rect x={marker[0] - 8 / Math.sqrt(t.k)} y={marker[1] - 8 / Math.sqrt(t.k)} width={16 / Math.sqrt(t.k)} height={16 / Math.sqrt(t.k)} transform={`rotate(45 ${marker[0]} ${marker[1]})`} fill={TONE.gained.fill} stroke="#fffdf7" strokeWidth={2.5 / Math.sqrt(t.k)} data-added />
+          )}
         </g>
       </svg>
-      {!decorative && selected && pos && (
+      {!decorative && !overlay && !onPlace && selected && pos && (
         <div
           className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-sm bg-ink px-2 py-1 text-xs text-paper-light"
           style={{ left: `${pos.left}%`, top: `${pos.top}%` }}

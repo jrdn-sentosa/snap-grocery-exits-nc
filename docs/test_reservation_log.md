@@ -58,3 +58,9 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
 - **What was read:** `src/model/12_test_evaluation.py` (commit `88ccb2f`) opened `data/processed/store_year_test.parquet` (all columns) to score the frozen model and the 2012-2021 store-type baseline and to compute the metrics fixed in `docs/test_evaluation_plan.md`.
 - **Outputs:** `docs/test_results.md`, `docs/test_results.csv`, `data/processed/test_predictions.parquet` (local only).
 - **Use:** reporting only. No model, setting, threshold, label rule or site text changes in response to these results. The test set is no longer unseen: any later model change cannot be evaluated on 2022-2024 as a clean test.
+
+### 2026-11-28: Jan-1 2024 coverage points for the website's map layer and simulator (after the evaluation)
+- **What was read:** `src/site/01_export_site_data.py` reads `data/interim/periods_spells.parquet` (including `auth_date` and `end_date`) and the South Carolina
+  rows of the national USDA file, to list stores authorized on Jan 1, 2024 and NC grocery ends during 2023 (the model input `n_grocery_ends_1mi_prior12m`).
+- **Output:** `frontend/public/data/coverage.json`: coordinates and NC Record IDs; no date. No outcome statistic was computed.
+- **Use:** display and the inputs of a hypothetical added store. The model, tiers and cutoffs are unchanged.

@@ -256,3 +256,13 @@ Share of store-years, exits and flags in each cell (flag = top 50 statewide per 
 | Other store type, chain size 2+ | Store-type baseline | 0 | 0 | - (0/0) | 0.0% (0/4341) |
 | Other store type, chain size missing | Frozen model (trees) | 0 | 0 | - (0/0) | 0.0% (0/4) |
 | Other store type, chain size missing | Store-type baseline | 0 | 0 | - (0/0) | 0.0% (0/4) |
+
+## Note added after the run (by hand, not output of the script): what a random pick would catch
+
+This note was written after the results were seen. It is not one of the measures fixed in `docs/test_evaluation_plan.md`, and nothing
+above was changed.
+
+On `exit_12m`, small grocery stores had 73 + 4 + 0 = **77 exits** in 638 + 34 + 2 = **674 store-years** (bias check (b) above). Picking
+150 of them at random (50 a year for 3 years) would catch about 77 / 674 x 150 = **17.1 exits** on average. This pools the three years;
+it is an expected value, not a simulation. The baseline gives every store of a type the same score, so which small grocery stores it
+flags is one random tie-break (seed 2026). That draw caught 7; the model caught 25.

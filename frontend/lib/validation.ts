@@ -3,7 +3,7 @@
  *   - docs/model_results.md  (exit_12m table: models fit on 2012-2018, scored on 2019-2021)
  *   - docs/risk_tiers.md     (observed exit rate by tier on the same years; the tier cutoffs were chosen on these years)
  *   - docs/fairness_variant.md (false-positive rates by tract majority, with and without the tract demographic inputs)
- * Nothing here comes from the reserved test years (2022-2024); those are evaluated once, in D6.
+ * Nothing here comes from the test years (2022-2024); those results are in test-results.ts.
  */
 export const VALIDATION = {
   years: "2019–2021",
