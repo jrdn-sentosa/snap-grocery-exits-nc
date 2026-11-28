@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Link2, Printer } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Barcode } from "@/components/site/barcode";
+import { CalibrationNote } from "@/components/site/calibration-note";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Row } from "@/lib/derived";
@@ -88,6 +89,7 @@ export function Receipt({ row, scoresLoading }: { row: Row; scoresLoading?: bool
               {typical != null && <Line label={`Typical ${TYPE_SHORT[store.store_type].toLowerCase()}`} value={fmtRate(typical)} />}
               {pct != null && <Line label="Riskier than" value={`${pct}% of Mecklenburg stores`} />}
             </div>
+            <CalibrationNote className="mt-3" />
           </>
         ) : scoresLoading ? (
           <Skeleton className="mt-2 h-14 w-full" />

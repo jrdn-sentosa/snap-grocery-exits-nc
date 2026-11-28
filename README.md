@@ -3,7 +3,7 @@
 Using only information available on January 1 of each year, can we predict which SNAP-authorized grocery
 stores in North Carolina will lose SNAP authorization within the next 12 months more accurately than the
 historical exit rate for their store type? Charlotte-Mecklenburg is the focus area. Cohorts are 2008-2024
-with a fixed chronological split (train 2008-2018, validation 2019-2021, test 2022-2024, reserved).
+with a fixed chronological split (train 2008-2018, validation 2019-2021, test 2022-2024, evaluated once).
 
 Project rules, labels and feature-timing rules are in [`CLAUDE.md`](CLAUDE.md); the cleaning log is in
 [`docs/cleaning_log.md`](docs/cleaning_log.md). The data note is [`docs/data_note_d2.md`](docs/data_note_d2.md).
@@ -14,12 +14,45 @@ Model evaluation results are in [`docs/model_results.md`](docs/model_results.md)
 
 Built by Nick Daniels, Feyruz Habteab, Eric Ho, Vishnu Inuganti, Hailey McCall, Jordan Sentosa.
 
+## Test results (2022-2024)
+
+The frozen model was evaluated once, on 2026-11-28, against the store-type historical rate on the same store-years. The measures were
+fixed beforehand ([`docs/test_evaluation_plan.md`](docs/test_evaluation_plan.md)); every figure here is from
+[`docs/test_results.md`](docs/test_results.md).
+
+**Answer: yes, the model is more accurate than the store type's historical rate, by a modest margin.**
+
+| Label | Store-years / exits | Model PR-AUC | Baseline PR-AUC | Difference (95% CI) |
+|---|---|---|---|---|
+| `exit_12m` (primary) | 6,445 / 171 | 0.102 | 0.075 | +0.027 (+0.015 to +0.051) |
+| `exit_12m_strict` | 6,412 / 138 | 0.081 | 0.055 | +0.025 (+0.016 to +0.048) |
+
+The rest refers to `exit_12m`:
+
+- **Tiers stay in order:** observed exit rate low 0.3% (10 / 3,119), medium 3.1% (81 / 2,606), high 11.1% (80 / 720).
+- **Top 50 statewide per year:** the model caught 25 exits in 150 flags. The baseline caught 7, which understates it: it ties all stores
+  of a type, so its flags are a random tie-break among small grocery stores. Those had 77 exits in 674 store-years, so a random pick of
+  150 would catch about 17.
+- **Mecklenburg top 10 per year:** 4 of 30 flags for the model, 3 for the baseline (22 exits).
+- **Access:** only 1 of the 27 exits that left no other SNAP grocery within 1.00 mile was in the model's top 50 (baseline: also 1).
+- **Calibration:** probabilities ran about 40% higher than observed exit rates (mean predicted 3.70% vs 2.65%; slope 1.10). Use them to
+  compare stores, not as exact odds. Nothing was recalibrated; recalibration is future work. Brier 0.0249 vs 0.0252 (on
+  `exit_12m_strict` the baseline's was slightly better, 0.0206 vs 0.0209).
+- **Bias (a), tract majority, top 50:** false-positive rate 4.7% (34 / 726) in majority-Black vs 1.4% (55 / 3,974) in majority-White
+  tracts (baseline 3.0%, 22 / 726, vs 1.7%, 69 / 3,974); precision 19.0% (8 / 42) vs 15.4% (10 / 65).
+- **Bias (b), small independent stores** (Small Grocery Store, no other NC SNAP retailer with the same name): 9.9% of store-years and
+  42.7% of exits, but 94% of flags (141 / 150); false-positive rate 20.9% (118 / 565). All 150 flags were small grocery stores.
+
+Future work: recalibrate the probabilities; score the Jan 1, 2026 cohort
+([`docs/plans/site_2026_cohort.md`](docs/plans/site_2026_cohort.md), dropped for this submission). Any later model change cannot treat
+2022-2024 as an unseen test.
+
 **Final model.** The model is frozen. Under the pre-set rule (mean rolling-fold PR-AUC inside 2012-2018, label `exit_12m`)
 **gradient-boosted trees** are selected (fold PR-AUC 0.155 vs 0.147 for logistic regression), with the settings found in that rerun:
 learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed. Nothing was
 re-tuned or re-selected on validation. The final model is **refit on cohorts 2012-2021** and saved as **one fitted sklearn Pipeline,
 `StoreFeaturePrep` -> `HistGradientBoostingClassifier`** (`models/pipeline.joblib`, gitignored, rebuilt deterministically). The refit
-model cannot be evaluated on validation; it is evaluated once, on the reserved 2022-2024 test years, after all modeling choices are fixed.
+model cannot be evaluated on validation; it was evaluated once, on the 2022-2024 test years, after all modeling choices were fixed (results above).
 - Model spec (inputs, units, outputs, tiers, versions): [`docs/model_spec_d4.md`](docs/model_spec_d4.md)
 - Fixed example inputs and expected outputs: [`docs/model_examples_d4.json`](docs/model_examples_d4.json)
 - Changes after the model evaluation, and pre-registered follow-up analyses: [`docs/changes_since_d3.md`](docs/changes_since_d3.md)
@@ -32,7 +65,7 @@ models/     pipeline.joblib and metadata.json: the final fitted Pipeline (gitign
 data/       sources.yaml: every raw file with its download URL and SHA-256 checksum
   raw/        downloaded source files (gitignored; fetched by src/prep/download_raw.py)
   interim/    cleaned retailer, spell and panel tables (gitignored; rebuilt by scripts)
-  processed/  store-year train/validation and reserved test files (gitignored; rebuilt)
+  processed/  store-year train/validation and test files (gitignored; rebuilt)
   reference/  successor_overrides.csv, the committed decision list of non-successor pairs
 docs/       cleaning log, data dictionary, label-rule revisions, batch/gap/feature-association
             reports, plot interpretations, project proposal, test-reservation log
@@ -132,7 +165,7 @@ uv run python src/prep/00_download_acs.py
 uv run python src/prep/01_load.py       # SNAP CSV -> NC; RUCA tract tables
 uv run python src/prep/02_clean.py      # cleaning rules, all NC retailers
 uv run python src/prep/03_spells.py     # authorization periods -> spells, ownership changes (reads data/reference/successor_overrides.csv)
-uv run python src/prep/04_panel.py      # store-years, tracts, labels, train/validation vs reserved test split
+uv run python src/prep/04_panel.py      # store-years, tracts, labels, train/validation vs test split
 uv run python src/prep/05_features.py   # Jan-1 features -> data/processed/store_year_*.parquet
 uv run python src/prep/05b_location_gaps.py   # days each store location went without SNAP after a grocery record ended (through 2021 only)
 uv run python src/prep/05c_new_features.py   # candidate features (not in the frozen model)
@@ -172,12 +205,12 @@ uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/
 `docs/model_spec_d4.md`, `docs/model_examples_d4.json` and `docs/refit_tier_shares.md`, and asserts that the Pipeline reproduces a bare
 model's predictions and that a fresh process loads the bundle and passes the self-check.
 
-The reserved test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
-never loaded to Supabase and no outcome statistic, plot or summary is computed from it. The prep scripts 05, 05c and 05d also compute
+The test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
+never loaded to Supabase. The only outcome statistics computed from it are the single D6 evaluation (`src/model/12_test_evaluation.py`). The prep scripts 05, 05c and 05d also compute
 feature and context columns for the test rows, using only information available on January 1 of each year; no feature code reads a
 label, end date or outcome column (05 carries the panel's label columns through to the file without examining them). The one direct read
 of the test file for modeling is `year` and `median_hh_income`, used by `09_final_refit.py` to build the income references for the
-2012-2024 cohorts, logged in [`docs/test_reservation_log.md`](docs/test_reservation_log.md). The test years are evaluated once, after all modeling choices are fixed.
+2012-2024 cohorts, logged in [`docs/test_reservation_log.md`](docs/test_reservation_log.md). The test years were evaluated once (2026-11-28), after all modeling choices were fixed; the script refuses to run again.
 
 ## Prediction API
 
@@ -252,7 +285,7 @@ model info, the 9 valid examples and the 8 invalid requests), runnable in the Po
 ## Website (Next.js on Vercel)
 
 Grocery Watch, in `frontend/`, scores the Mecklenburg County grocery stores authorized on Jan 1, 2024 through the live prediction API. Production: https://snap-grocery-exits-nc.vercel.app.
-Four pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, validation-only results, limits and fairness).
+Four pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, test and validation results, limits and fairness).
 
 **Data.** The site reads three static files in `frontend/public/data/` (stores, census tracts with ACS values and past-exit shading, rates and counts). They come from the repository's processed data:
 
@@ -279,8 +312,8 @@ npm run lint ; npx tsc --noEmit ; npm run build
 
 ## Dashboard (Supabase, Streamlit, Modal)
 
-The dashboard shows data through 2021-12-31 only (train and validation cohorts; the 2022-2024 test cohorts are reserved and
-never loaded). It reads from Supabase with the publishable key and refuses to run with a secret / service-role key.
+The dashboard shows data through 2021-12-31 only (train and validation cohorts; the 2022-2024 test cohorts are
+not loaded). It reads from Supabase with the publishable key and refuses to run with a secret / service-role key.
 
 ```bash
 # 1. once: run supabase/schema.sql in the Supabase SQL editor (creates store_year, snap_retailers_nc, cleaning_log, data_meta, location_gap; safe to re-run)

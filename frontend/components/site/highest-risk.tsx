@@ -4,6 +4,7 @@ import { Download, MapPin, Printer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ApiErrorBanner, WakingNotice } from "@/components/site/api-banner";
+import { CalibrationNote } from "@/components/site/calibration-note";
 import { NoticeBand } from "@/components/site/notice-band";
 import { ShelfTag } from "@/components/site/shelf-tag";
 import { TierDot } from "@/components/site/store-list";
@@ -197,6 +198,8 @@ export function HighestRisk() {
           ? "Priority = predicted risk × access impact. Impact is half distance to the next SNAP grocery, a quarter the tract’s share of SNAP households and a quarter its share of households without a car."
           : "Ranked by predicted risk alone, ignoring how much access would be lost."}
       </p>
+
+      <CalibrationNote className="mt-3 max-w-3xl !text-sm" />
 
       {/* next to the list; this one also prints (the note beside the buttons is screen-only) */}
       <p className="mt-3 border-l-4 border-forest pl-3 text-sm text-ink-2" role="note">

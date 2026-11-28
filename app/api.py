@@ -39,12 +39,20 @@ MAX_RECORDS = 1000
 LIMITS = [
     "Estimates a store's chance of losing SNAP authorization within 12 months of Jan 1, with ownership changes not counted as exits and "
     "administrative batch ends counted as exits (exit_12m). It does not say a store will close.",
-    "Discrimination is modest: 2012-2018 model validation PR-AUC 0.149 against a 3.5% exit rate; top-50-per-year precision 25%. "
-    "Say 'higher risk', not 'will exit'.",
-    "Fairness: dropping the seven tract demographic inputs did not narrow the majority-Black vs majority-White false-positive gap "
-    "(4.1% vs 1.5% with them, 4.6% vs 1.2% without, validation, top 50 per year); it is plausibly carried by store type and chain size. "
-    "To be reported on the test set in D6 (docs/changes_since_d3.md).",
-    "The 2022-2024 cohorts have never been scored. The refit model's only evaluation is the D6 test run.",
+    "Tested once on cohorts 2022-2024 (6,445 store-years, 171 exits): PR-AUC 0.102 vs 0.075 for the store type's historical rate "
+    "(difference +0.027, 95% CI +0.015 to +0.051); without batch-end exits (exit_12m_strict) 0.081 vs 0.055 (+0.025, 95% CI +0.016 "
+    "to +0.048). The advantage is modest. Say 'higher risk', not 'will exit'.",
+    "Tiers stayed in order on 2022-2024: observed exit rate low 0.3% (10/3,119), medium 3.1% (81/2,606), high 11.1% (80/720). The "
+    "top 50 per year caught 25 exits in 150 flags, against about 17 for a random pick of small grocery stores (the baseline's 7 is "
+    "one random tie-break among stores of the same type, so it understates the baseline).",
+    "In 2022-2024 the probabilities ran about 40% higher than observed exit rates (mean predicted 3.70% vs 2.65% observed): use "
+    "them to compare stores, not as exact odds. No recalibration is applied; it is future work.",
+    "Access: the top 50 per year caught only 1 of the 27 exits that left no other SNAP grocery within 1.00 mile.",
+    "Fairness (2022-2024, top 50 per year): among stores that did not exit, 4.7% (34/726) in majority-Black tracts were flagged vs "
+    "1.4% (55/3,974) in majority-White tracts; precision 19.0% (8/42) vs 15.4% (10/65).",
+    "Small independent grocery stores (no other NC SNAP retailer with the same name) were 9.9% of store-years and 42.7% of exits "
+    "but 94% of flags (141/150); 20.9% (118/565) of those that did not exit were flagged. All 150 flags were small grocery stores. "
+    "Full results: docs/test_results.md.",
 ]
 
 # ---------------------------------------------------------------- startup: load the bundle and run the self-check

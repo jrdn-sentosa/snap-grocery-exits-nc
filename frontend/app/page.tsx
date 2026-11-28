@@ -12,6 +12,7 @@ import { TractMap } from "@/components/site/tract-map";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTracts } from "@/lib/data";
 import { useRows } from "@/lib/derived";
+import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
 import type { Tier } from "@/lib/types";
@@ -196,6 +197,7 @@ export default function Home() {
               <p className="label-mono text-ink-2">
                 {filtered.length} of {rows.length} Mecklenburg grocery stores · sorted by risk{shown.length < filtered.length ? ` · showing ${shown.length}` : ""}
               </p>
+              <CalibrationNote className="mt-1 max-w-xl" />
             </div>
             <div className="flex gap-2">
               <select aria-label="Store type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="min-h-11 rounded-md border border-rule bg-paper-light px-2 text-sm">
