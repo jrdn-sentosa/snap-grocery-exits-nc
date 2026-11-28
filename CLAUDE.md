@@ -75,7 +75,7 @@ API commands use `uv run --group api ...` (never `uv run --with`). CORS allows G
 - [x] Deployed on Modal (`app/modal_api.py`), no secrets
 - [x] `app/verify_api.py`: local and deployed 9/9 and 8/8, plus the empty-MODEL_DIR 503 check -> `docs/api_verification.md`
 - [x] Reproducible environment (`api` dependency group, `uv.lock`)
-- [ ] Test years (2022-2024) evaluated once, in D6; never before
+- [x] Test years (2022-2024) evaluated once, in D6 (2026-11-28; `docs/test_evaluation_plan.md`, `docs/test_results.md`). Do not re-run, and change no model, threshold or label because of the results
 
 ## Deferred work
 - **Score the Jan 1, 2026 cohort on the website** (plan: `docs/plans/site_2026_cohort.md`). **STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report.** Do not start it. Production site and API stay on the Jan 1, 2024 cohort.

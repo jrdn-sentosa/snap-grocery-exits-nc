@@ -53,3 +53,8 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
   `store_year_trainval.parquet` (cohorts 2008-2021) and spells that ended on or before 2021-12-31; the export asserts the cut-off.
 - **Use:** display and scoring only. The model, its settings, tiers and cutoffs stay frozen, and nothing about them was derived from these rows. The 2022-2024 test
   years are still evaluated once, in D6. Note that the 2024 12-month window has already elapsed, so the site labels the scores "as of Jan 1, 2024".
+
+### 2026-11-28: D6 test evaluation, the planned single read of the 2022-2024 outcomes
+- **What was read:** `src/model/12_test_evaluation.py` (commit `88ccb2f`) opened `data/processed/store_year_test.parquet` (all columns) to score the frozen model and the 2012-2021 store-type baseline and to compute the metrics fixed in `docs/test_evaluation_plan.md`.
+- **Outputs:** `docs/test_results.md`, `docs/test_results.csv`, `data/processed/test_predictions.parquet` (local only).
+- **Use:** reporting only. No model, setting, threshold, label rule or site text changes in response to these results. The test set is no longer unseen: any later model change cannot be evaluated on 2022-2024 as a clean test.
