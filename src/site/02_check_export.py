@@ -9,6 +9,10 @@ What it guarantees
   2. API readiness: every scorable store's `inputs` is exactly the 22 keys of store_prep.FIELD_RULES and passes the same rules the
      API applies (type, range, nullability), so /predict will not answer 422 for exported data; unscorable stores are flagged.
   3. Internal consistency: the tract store-year counts equal the Mecklenburg train+validation store-years 2008-2021 in the parquet.
+  4. Coverage layer: the uncovered shares are reproduced independently (a sample grid inside each exported tract, great-circle
+     distance to the exported points); the low-income flag and highlight follow their definition; and the simulator's method for a
+     store's inputs (counts and nearest distance from coverage.json, great-circle distance) reproduces the inputs of the stores
+     already on the map.
 """
 
 import json
@@ -16,7 +20,9 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pyarrow.parquet as pq
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "prep"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "model"))
@@ -32,7 +38,7 @@ DATA = ROOT / "frontend" / "public" / "data"
 # Key tokens (split on "_") that name an outcome or QA/impact/bias/date-of-end information.
 FORBIDDEN_TOKENS = {"exit", "exits", "end", "ends", "label", "qa", "impact", "bias", "enddate"}
 # Jan-1 feature whose name contains "ends": grocery ends in the 12 months BEFORE the score date (a predictor, allowed).
-ALLOWED_STORE_KEYS = {"n_grocery_ends_1mi_prior12m"}
+ALLOWED_STORE_KEYS = {"n_grocery_ends_1mi_prior12m", "n_grocery_ends_1mi_prior12m_points"}
 failures: list[str] = []
 
 
@@ -75,8 +81,82 @@ def valid_value(key: str, v) -> str | None:
     return None
 
 
+EARTH_MI = 6371008.8 / 1609.344
+
+
+def miles(lon: float, lat: float, pts: np.ndarray) -> np.ndarray:
+    """Great-circle miles from one point to an array of [lon, lat] (the same formula as frontend/lib/geo.ts)."""
+    if not len(pts):
+        return np.empty(0)
+    p1, p2 = np.radians(lat), np.radians(pts[:, 1])
+    a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(np.radians(pts[:, 0] - lon) / 2) ** 2
+    return 2 * EARTH_MI * np.arcsin(np.sqrt(a))
+
+
+def check_coverage(stores: list, tracts: dict, meta: dict, doc: dict) -> None:
+    c = meta["coverage"]
+    xy = lambda rows: np.array([r[-2:] for r in rows], dtype=float).reshape(-1, 2)
+    nc, sc, conv = xy(doc["groceries"]), xy(doc["sc_groceries"]), xy(doc["convenience"])
+    ids = np.array([r[0] for r in doc["groceries"]])
+    ended = doc["n_grocery_ends_1mi_prior12m_points"]
+    end_xy, end_ids = xy(ended), np.array([r[0] for r in ended])
+    if len(set(ids)) != len(ids) or (len(nc), len(sc)) != (c["nc_groceries"], c["sc_groceries"]):
+        fail("coverage.json grocery points: duplicate ids or counts differ from meta")
+
+    # ---- tract shares, flags
+    everyone = np.vstack([nc, sc])
+    diffs = []
+    for f in tracts["features"]:
+        p = f["properties"]
+        geom = shapely.from_geojson(json.dumps(f["geometry"]))
+        x0, y0, x1, y1 = geom.bounds
+        gx, gy = np.meshgrid(np.linspace(x0, x1, 90), np.linspace(y0, y1, 90))
+        inside = shapely.contains_xy(geom, gx.ravel(), gy.ravel())
+        sx, sy = gx.ravel()[inside], gy.ravel()[inside]
+        near_pts = everyone[(everyone[:, 0] > x0 - 0.03) & (everyone[:, 0] < x1 + 0.03) & (everyone[:, 1] > y0 - 0.02) & (everyone[:, 1] < y1 + 0.02)]
+        covered = np.zeros(len(sx), dtype=bool)
+        for lon, lat in near_pts:
+            covered |= miles(lon, lat, np.column_stack([sx, sy])) <= c["radius_mi"]
+        diffs.append(abs((1 - covered.mean()) - p["uncovered_share"]))
+        pov, inc = p["inputs"]["pct_poverty"], p["inputs"]["median_hh_income"]
+        tests = [None if pov is None else pov >= c["poverty_at_least"], None if inc is None else inc <= c["income_at_most_share_of_county"] * c["county_median_hh_income"]]
+        want = True if True in tests else (None if None in tests else False)
+        if p["low_income"] != want:
+            fail(f"tract {p['geoid']}: low_income {p['low_income']} but the definition gives {want}")
+        if p["low_income_uncovered"] != (want is True and p["uncovered_share"] > c["mostly_uncovered_over"]):
+            fail(f"tract {p['geoid']}: highlight flag does not follow the rule")
+        if not shapely.contains_xy(geom.buffer(0.0005), *p["center"]):
+            fail(f"tract {p['geoid']}: center is outside the tract")
+    worst, mean = max(diffs), float(np.mean(diffs))
+    print(f"coverage shares vs an independent grid sample: max |diff| {worst:.3f}, mean {mean:.4f} over {len(diffs)} tracts")
+    if worst > 0.025 or mean > 0.006:
+        fail("uncovered shares disagree with the independent sample")
+    if c["tracts_highlighted"] != sum(f["properties"]["low_income_uncovered"] for f in tracts["features"]):
+        fail("meta highlighted-tract count differs")
+
+    # ---- the simulator's way of computing inputs, against the stores' own inputs
+    n = 0
+    off = {k: 0 for k in ("n_grocery_05mi", "n_grocery_1mi", "n_convenience_1mi", "n_grocery_ends_1mi_prior12m", "dist_other_grocery_jan1_mi")}
+    for s in stores:
+        if s["lat"] is None:
+            continue
+        n += 1
+        other = ids != s["record_id"]
+        d = miles(s["lon"], s["lat"], nc[other])
+        got = {"n_grocery_05mi": int((d <= 0.5).sum()), "n_grocery_1mi": int((d <= 1.0).sum()),
+               "n_convenience_1mi": int((miles(s["lon"], s["lat"], conv) <= 1.0).sum()),
+               "n_grocery_ends_1mi_prior12m": int((miles(s["lon"], s["lat"], end_xy[end_ids != s["record_id"]]) <= 1.0).sum())}
+        for k, v in got.items():
+            off[k] += s["inputs"][k] is not None and v != s["inputs"][k]
+        want_d = s["inputs"]["dist_other_grocery_jan1_mi"]
+        off["dist_other_grocery_jan1_mi"] += want_d is not None and abs(d.min() - want_d) > 0.01
+    print(f"simulator input method vs the {n} mapped stores' own inputs, stores that differ: {off}")
+    if any(v > 0.02 * n for v in off.values()):
+        fail("the simulator's input method does not reproduce the stores' inputs")
+
+
 def main() -> None:
-    files = {n: DATA / n for n in ("stores.json", "tracts.geojson", "meta.json")}
+    files = {n: DATA / n for n in ("stores.json", "tracts.geojson", "meta.json", "coverage.json")}
     for n, p in files.items():
         if not p.exists():
             fail(f"{n} missing; run 01_export_site_data.py")
@@ -86,6 +166,7 @@ def main() -> None:
     tracts = json.loads(files["tracts.geojson"].read_text(encoding="utf-8"))
     meta = json.loads(files["meta.json"].read_text(encoding="utf-8"))
     stores = stores_doc["stores"]
+    cover = json.loads(files["coverage.json"].read_text(encoding="utf-8"))
 
     # ---- the export script's own test-file whitelist
     for c in export.TEST_COLUMNS:
@@ -93,7 +174,7 @@ def main() -> None:
             fail(f"TEST_COLUMNS contains {c}")
 
     # ---- 1. test reservation: keys and dates
-    for fname, doc in (("stores.json", stores_doc),):
+    for fname, doc in (("stores.json", stores_doc), ("coverage.json", cover)):
         for path, key in walk_keys(doc):
             if key in ALLOWED_STORE_KEYS:
                 continue
@@ -166,6 +247,8 @@ def main() -> None:
         pie = meta["pie"][scope]
         if sum(pie[k]["n"] for k in ("other_exit", "batch", "ownership_change")) != pie["ended"]:
             fail(f"pie {scope} does not add up")
+
+    check_coverage(stores, tracts, meta, cover)
 
     if failures:
         print(f"\n{len(failures)} problem(s)")

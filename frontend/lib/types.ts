@@ -117,8 +117,30 @@ export interface TractProps {
   no_car_households: number | null;
   no_car_share: number | null;
   median_hh_income: number | null;
+  /** share of the tract's area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024 */
+  uncovered_share: number;
+  /** our ACS low-income flag (meta.coverage.definition); null if it could not be checked */
+  low_income: boolean | null;
+  /** low income and more than half of the area beyond 1 mile */
+  low_income_uncovered: boolean;
+  /** [lon, lat] of a point inside the tract */
+  center: LonLat;
   /** the nine tract-level API inputs (ACS 2018-2022), for the Check page tract picker */
   inputs: Record<"acs_population" | "pop_density_sqmi" | "pct_poverty" | "median_hh_income" | "pct_no_vehicle" | "pct_snap_hh" | "pct_renter" | "pct_age_65_plus" | "unemployment_rate", number | null>;
+}
+
+export type LonLat = [number, number];
+
+/** public/data/coverage.json: SNAP stores authorized on Jan 1, 2024 around the county (and NC grocery ends during 2023). */
+export interface Coverage {
+  scored_on: string;
+  radius_mi: number;
+  /** [record_id, lon, lat], North Carolina */
+  groceries: [string, number, number][];
+  /** South Carolina groceries: they count for coverage, never for model inputs */
+  sc_groceries: LonLat[];
+  convenience: LonLat[];
+  n_grocery_ends_1mi_prior12m_points: [string, number, number][];
 }
 
 export interface TractsFile {
@@ -151,4 +173,19 @@ export interface Meta {
   pie: { through: string; statewide: PieCounts; mecklenburg: PieCounts };
   past_exit_gap: { years: [number, number]; gap_distance_mi: number; exits: number; with_distance: number; gap_exits: number; share: number };
   shading: { years: [number, number]; min_store_years: number; label: string };
+  coverage: {
+    radius_mi: number;
+    county_median_hh_income: number;
+    poverty_at_least: number;
+    income_at_most_share_of_county: number;
+    mostly_uncovered_over: number;
+    nc_groceries: number;
+    sc_groceries: number;
+    tracts_low_income: number;
+    tracts_low_income_unknown: number;
+    tracts_mostly_uncovered: number;
+    tracts_highlighted: number;
+    definition: string;
+    definition_source: string;
+  };
 }

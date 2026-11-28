@@ -176,6 +176,55 @@ export function HowItWorks() {
         </p>
       </section>
 
+      <section className="mt-14" aria-labelledby="coverage">
+        <H2 id="coverage">Food-desert layer and what-if simulator</H2>
+        <p className="mt-3 max-w-3xl border-l-4 border-forest pl-3 text-ink-2" role="note">
+          <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on Jan 1, 2024. They are not part of the risk model’s evaluation.
+        </p>
+        <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
+          <div className="border-t-2 border-ink pt-3">
+            <h3 className="font-medium">The layer</h3>
+            <p className="mt-1 text-ink-2">
+              For each Mecklenburg census tract (2020 boundaries), the share of its area more than 1.00 mile in a straight line from every SNAP grocery authorized on Jan 1, 2024, in North Carolina
+              {meta.data ? ` (${meta.data.coverage.nc_groceries} stores near the county)` : ""} or across the line in South Carolina{meta.data ? ` (${meta.data.coverage.sc_groceries})` : ""}. Grocery means the same five USDA store types as the model;
+              convenience stores do not count. A tract is highlighted when it is low income and more than half of its area is beyond 1 mile
+              {meta.data ? ` (${meta.data.coverage.tracts_highlighted} tracts)` : ""}.
+            </p>
+          </div>
+          <div className="border-t-2 border-ink pt-3">
+            <h3 className="font-medium">Low income, as we define it</h3>
+            <p className="mt-1 text-ink-2">
+              {meta.data ? meta.data.coverage.definition : "Loading the definition…"}
+              {meta.data && ` The county median is $${fmtInt(meta.data.coverage.county_median_hh_income)}.`}{" "}
+              {meta.data && (
+                <a className="text-forest underline underline-offset-2" href={meta.data.coverage.definition_source}>
+                  USDA ERS documentation
+                </a>
+              )}
+            </p>
+          </div>
+          <div className="border-t-2 border-ink pt-3">
+            <h3 className="font-medium">Closing or adding a store</h3>
+            <p className="mt-1 text-ink-2">
+              “What if this store closed?” shades the part of its 1-mile circle that no other SNAP grocery reaches. “Add a store here” shades the part of a new circle that was not covered before, and scores the new store with the live model, using the same
+              inputs as the Check page: it counts as newly authorized, with the figures of its tract and the North Carolina SNAP stores around the spot. No other store is rescored, because the model cannot say how one store changes another’s risk.
+            </p>
+          </div>
+          <div className="border-t-2 border-ink pt-3">
+            <h3 className="font-medium">What the figures can’t tell you</h3>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-2">
+              <li>Distance is a straight line, not a walk, drive or bus ride, and ignores barriers such as highways and lakes.</li>
+              <li>Households are assumed to be spread evenly within each tract, so household figures are estimates. A tract’s area includes water.</li>
+              <li>Areas and households are counted inside Mecklenburg County only.</li>
+              <li>The distances on store receipts and in the model use North Carolina stores only, so near the state line they can differ from this layer.</li>
+              <li>
+                USDA’s Food Access Research Atlas is a different measure: supermarkets, supercenters and large groceries, population on a grid, 1 mile in urban and 10 miles in rural tracts, and family income against state or metro medians.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section className="mt-14" aria-labelledby="type">
         <H2 id="type">Store type matters most</H2>
         <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,1fr)_300px]">
@@ -375,6 +424,7 @@ export function HowItWorks() {
           {[
             ["USDA FNS, SNAP Retailer Locator: historical data", "Stores, types, locations and authorization dates, 2005–2025", "https://www.fns.usda.gov/snap/retailer-locator/data"],
             ["U.S. Census Bureau, American Community Survey 5-year estimates", "Income, poverty, cars, SNAP households, rent, age and unemployment by census tract", "https://www.census.gov/data/developers/data-sets/acs-5year.html"],
+            ["USDA ERS, Food Access Research Atlas documentation", "The low-income tract test our coverage layer adapts", "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/"],
             ["U.S. Census Bureau, TIGER/Line shapefiles", "Census tract boundaries (2010 and 2020)", "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html"],
             ["USDA ERS, Rural-Urban Commuting Area codes", "Urban, small-town and rural status, used to describe where exits happen", "https://www.ers.usda.gov/data-products/rural-urban-commuting-area-codes"],
           ].map(([t, d, href], i) => (

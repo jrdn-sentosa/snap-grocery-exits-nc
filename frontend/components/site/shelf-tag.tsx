@@ -18,11 +18,11 @@ export function ShelfTag({ row, rank }: { row: Row; rank: number }) {
         <span>No. {rank}</span>
       </div>
       <div className="p-3">
-        <h3 className="truncate text-lg font-medium leading-tight">
+        <h2 className="truncate text-lg font-medium leading-tight">
           <Link href={`/?store=${store.record_id}`} className="underline-offset-2 hover:underline">
             {displayName(store.name)}
           </Link>
-        </h3>
+        </h2>
         <p className="label-mono mt-0.5 text-ink-2">
           {TYPE_SHORT[store.store_type]} · {store.zip ?? "—"}
         </p>

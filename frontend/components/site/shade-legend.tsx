@@ -24,7 +24,13 @@ export function ShadeLegend({ mode, className }: { mode: ShadeMode; className?: 
             </span>
           </>
         )}
+        {mode === "desert" && (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-3.5 border-[3px] border-ink bg-[radial-gradient(var(--ink)_1px,transparent_1.5px)] bg-[length:4px_4px]" /> Low income and over half of the area beyond 1 mile
+          </span>
+        )}
       </div>
+      {mode === "desert" && <p className="mt-1 text-xs font-medium">Our 1-mile measure, not USDA’s official designation.</p>}
     </div>
   );
 }

@@ -17,7 +17,20 @@ export function TierDot({ tier }: { tier?: Tier }) {
   return <span aria-hidden className={`inline-block size-3.5 shrink-0 rounded-full border-2 ${cls}`} />;
 }
 
-export function StoreList({ rows, selectedId, onSelect, loading }: { rows: Row[]; selectedId?: string | null; onSelect: (id: string) => void; loading?: boolean }) {
+export function StoreList({
+  rows,
+  selectedId,
+  onSelect,
+  loading,
+  action,
+}: {
+  rows: Row[];
+  selectedId?: string | null;
+  onSelect: (id: string) => void;
+  loading?: boolean;
+  /** shown under the selected store */
+  action?: (row: Row) => React.ReactNode;
+}) {
   if (loading && rows.length === 0) {
     return (
       <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading stores">
@@ -33,7 +46,8 @@ export function StoreList({ rows, selectedId, onSelect, loading }: { rows: Row[]
   if (rows.length === 0) return <p className="py-6 text-ink-2">No stores match.</p>;
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
-      {rows.map(({ store, pred }) => {
+      {rows.map((row) => {
+        const { store, pred } = row;
         const sel = store.record_id === selectedId;
         return (
           <li key={store.record_id} className="border-b border-rule">
@@ -55,6 +69,7 @@ export function StoreList({ rows, selectedId, onSelect, loading }: { rows: Row[]
                 <span className={`label-mono block ${pred ? TIER_TEXT[pred.tier] : "text-ink-2"}`}>{pred ? TIER_LABEL[pred.tier] : "Not scored"}</span>
               </span>
             </button>
+            {sel && action && <div className="px-2 py-2">{action(row)}</div>}
           </li>
         );
       })}

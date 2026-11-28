@@ -2,7 +2,7 @@
 
 import { getModelInfo, predict } from "./api";
 import { createResource, useResource } from "./resource";
-import type { Meta, ModelInfo, Prediction, Store, StoresFile, TractsFile } from "./types";
+import type { Coverage, Meta, ModelInfo, Prediction, Store, StoresFile, TractsFile } from "./types";
 
 async function json<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -14,6 +14,7 @@ async function json<T>(path: string): Promise<T> {
 const storesResource = createResource<Store[]>(async () => (await json<StoresFile>("/data/stores.json")).stores);
 const tractsResource = createResource<TractsFile>(() => json<TractsFile>("/data/tracts.geojson"));
 const metaResource = createResource<Meta>(() => json<Meta>("/data/meta.json"));
+const coverageResource = createResource<Coverage>(() => json<Coverage>("/data/coverage.json"));
 
 // Live API. Both calls are shared across pages.
 const modelInfoResource = createResource<ModelInfo>(({ onSlow }) => getModelInfo({ onSlow }));
@@ -32,5 +33,6 @@ const scoresResource = createResource<Scores>(async ({ onSlow }) => {
 export const useStores = () => useResource(storesResource);
 export const useTracts = () => useResource(tractsResource);
 export const useMeta = () => useResource(metaResource);
+export const useCoverage = () => useResource(coverageResource);
 export const useModelInfo = () => useResource(modelInfoResource);
 export const useScores = () => useResource(scoresResource);

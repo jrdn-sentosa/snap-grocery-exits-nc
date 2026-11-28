@@ -1,19 +1,23 @@
 "use client";
 
-import { ArrowDown, ArrowRight, Search } from "lucide-react";
+import { ArrowDown, ArrowRight, Plus, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { AddStoreDialog, EMPTY_DRAFT, type Draft } from "@/components/site/add-store-dialog";
 import { ApiErrorBanner, WakingNotice } from "@/components/site/api-banner";
 import { NoticeBand } from "@/components/site/notice-band";
-import { Receipt, ReceiptSkeleton } from "@/components/site/receipt";
+import { CloseStoreButton, Receipt, ReceiptSkeleton } from "@/components/site/receipt";
+import { ScenarioPanel } from "@/components/site/scenario-panel";
 import { ShadeLegend } from "@/components/site/shade-legend";
 import { StoreList, TierDot } from "@/components/site/store-list";
-import { TractMap } from "@/components/site/tract-map";
+import { TractMap, type Overlay } from "@/components/site/tract-map";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useTracts } from "@/lib/data";
-import { useRows } from "@/lib/derived";
+import { typicalChainSize } from "@/lib/check";
+import { useCoverage, useTracts } from "@/lib/data";
+import { useRows, type Row } from "@/lib/derived";
+import { useSimulator } from "@/lib/simulator";
 import { CalibrationNote } from "@/components/site/calibration-note";
-import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtPct, titleCase } from "@/lib/format";
+import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
 import type { Tier } from "@/lib/types";
 
@@ -35,7 +39,42 @@ export default function Home() {
   );
   const known = (id: string | null) => (id && rows.some((r) => r.store.record_id === id) ? id : null);
   const selectedId = known(picked) ?? known(urlId) ?? (rows.find((r) => r.pred) ?? rows[0])?.store.record_id ?? null;
+  const coverage = useCoverage();
+  const sim = useSimulator(rows, tracts.data, coverage.data);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [adding, setAdding] = useState<"closed" | "form" | "map">("closed");
+  const addButton = useRef<HTMLButtonElement>(null);
+  const simStatus = coverage.error || tracts.error ? "error" : coverage.data && tracts.data ? "ready" : "loading";
+  function retryMapData() {
+    if (coverage.error) coverage.retry();
+    if (tracts.error) tracts.retry();
+  }
+  function resetScenario() {
+    sim.reset();
+    setAdding("closed");
+    setDraft(EMPTY_DRAFT);
+    addButton.current?.focus();
+  }
+  const closeButton = (row: Row) => (
+    <CloseStoreButton
+      row={row}
+      active={sim.scenario?.kind === "close" && sim.scenario.id === row.store.record_id}
+      status={simStatus}
+      onRetry={retryMapData}
+      onClose={() => {
+        setAdding("closed");
+        sim.close(row.store.record_id);
+      }}
+    />
+  );
+  const overlay: Overlay | null =
+    sim.result?.kind === "close" && sim.result.counted
+      ? { tone: "lost", geometry: sim.result.change.geometry, center: [sim.result.row.store.lon!, sim.result.row.store.lat!], closedId: sim.result.row.store.record_id }
+      : sim.result?.kind === "add"
+        ? { tone: "gained", geometry: sim.result.change.geometry, center: [sim.result.store.lon, sim.result.store.lat] }
+        : null;
   function select(id: string) {
+    if (sim.scenario?.kind === "close" && sim.scenario.id !== id) sim.reset(); // the scenario belongs to the store it was run on
     setPicked(id);
     history.replaceState(null, "", `/?store=${id}`);
   }
@@ -129,11 +168,12 @@ export default function Home() {
                   </div>
                 </div>
                 <div role="group" aria-label="Shade the map by" className="flex">
-                  <span className="label-mono mr-2 hidden self-center text-ink-2 xl:block">Shade the map by</span>
+                  <span className="label-mono mr-2 hidden self-center text-ink-2 xl:block">Shade by</span>
                   {(
                     [
                       ["exits", "Past exits"],
                       ["nocar", "No-car households"],
+                      ["desert", "Food desert"],
                     ] as const
                   ).map(([m, label]) => (
                     <button
@@ -149,14 +189,72 @@ export default function Home() {
                 </div>
               </div>
 
-              <figure className="mt-4 border border-ink bg-paper-light">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  ref={addButton}
+                  type="button"
+                  disabled={simStatus !== "ready"}
+                  onClick={() => setAdding("form")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-sm font-medium text-paper-light hover:bg-forest-dark disabled:opacity-60"
+                >
+                  <Plus className="size-4" aria-hidden /> Add a store here
+                </button>
+                {(sim.scenario || adding === "map") && (
+                  <button type="button" onClick={resetScenario} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 text-sm hover:bg-paper">
+                    <RotateCcw className="size-4" aria-hidden /> Reset
+                  </button>
+                )}
+                {simStatus === "loading" && <span role="status" className="text-sm text-ink-2">Loading what-if map data…</span>}
+                {simStatus === "error" && (
+                  <span role="alert" className="text-sm text-tomato">
+                    The what-if map data did not load.{" "}
+                    <button type="button" onClick={retryMapData} className="min-h-11 underline underline-offset-2">
+                      Try again
+                    </button>
+                  </span>
+                )}
+              </div>
+              {adding === "map" && (
+                <div role="status" className="mt-2 flex flex-wrap items-center gap-3 border-2 border-ink bg-lowers px-3 py-2 text-sm">
+                  <span>Tap or click the map where the new store would be.</span>
+                  <button type="button" onClick={() => setAdding("form")} className="min-h-11 underline underline-offset-2">
+                    Back to the form
+                  </button>
+                </div>
+              )}
+
+              <figure className="mt-3 border border-ink bg-paper-light">
                 <figcaption className="label-mono flex justify-between gap-2 border-b border-rule px-4 py-2 text-ink-2">
                   <span className="font-medium text-ink">Plate 1 — Mecklenburg County</span>
                   <span className="hidden sm:inline">Select a store to see its 1-mile area</span>
                 </figcaption>
                 <div className="mx-auto aspect-[4/5] max-h-[760px] w-full bg-paper">
                   {tracts.data ? (
-                    <TractMap tracts={tracts.data} mode={mode} rows={rows} selectedId={selectedId} matchIds={matchIds} onSelect={select} className="h-full w-full" />
+                    <TractMap
+                      tracts={tracts.data}
+                      mode={mode}
+                      rows={rows}
+                      selectedId={selectedId}
+                      matchIds={matchIds}
+                      onSelect={select}
+                      overlay={overlay}
+                      onPlace={
+                        adding === "map"
+                          ? ([lon, lat]) => {
+                              setDraft((d) => ({ ...d, lon: String(lon), lat: String(lat) }));
+                              setAdding("form");
+                            }
+                          : undefined
+                      }
+                      className="h-full w-full"
+                    />
+                  ) : tracts.error ? (
+                    <p role="alert" className="p-6 text-tomato">
+                      The map did not load.{" "}
+                      <button type="button" onClick={tracts.retry} className="min-h-11 underline underline-offset-2">
+                        Try again
+                      </button>
+                    </p>
                   ) : (
                     <Skeleton className="h-full w-full rounded-none" />
                   )}
@@ -173,17 +271,53 @@ export default function Home() {
                     <TierDot /> Not scored
                   </span>
                   <span className="flex items-center gap-1.5">
-                    <span aria-hidden className="inline-block size-3.5 rounded-full border-2 border-dashed border-ink" /> 1 mile from selected store
+                    <span aria-hidden className="inline-block size-3.5 rounded-full border-2 border-dashed border-ink" /> 1 mile from the selected or added store
                   </span>
+                  {overlay && (
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className={`inline-block size-3.5 ${overlay.tone === "lost" ? "bg-[#4b2e83]" : "bg-[#0f766e]"}`} />
+                      {overlay.tone === "lost" ? "Would newly be beyond 1 mile" : "Would newly be within 1 mile"}
+                    </span>
+                  )}
                 </div>
               </figure>
               <div className="mt-3">
                 <ShadeLegend mode={mode} />
               </div>
+              {mode === "desert" && meta.data && tracts.data && (
+                <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
+                  <summary className="min-h-8 cursor-pointer font-medium">
+                    {meta.data.coverage.tracts_highlighted} highlighted tracts, as a list
+                  </summary>
+                  <ul className="mt-2 divide-y divide-rule">
+                    {tracts.data.features
+                      .map((f) => f.properties)
+                      .filter((p) => p.low_income_uncovered)
+                      .sort((a, b) => b.uncovered_share - a.uncovered_share)
+                      .map((p) => (
+                        <li key={p.geoid} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                          <span>{p.name}</span>
+                          <span className="font-mono tabular-nums">
+                            {Math.round(p.uncovered_share * 100)}% of area beyond 1 mile · {fmtInt(p.snap_households)} SNAP households in tract
+                          </span>
+                        </li>
+                      ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-ink-2">
+                    {meta.data.coverage.definition}{" "}
+                    <a className="text-forest underline underline-offset-2" href={meta.data.coverage.definition_source}>
+                      USDA ERS documentation
+                    </a>
+                    . Our 1-mile measure, not USDA’s official designation.
+                  </p>
+                </details>
+              )}
             </div>
 
             <aside aria-label="Selected store" className="min-w-0">
-              {selected ? <Receipt row={selected} scoresLoading={scoring} /> : <ReceiptSkeleton />}
+              {sim.scenario && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
+              {sim.result && <ScenarioPanel result={sim.result} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
+              {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={closeButton(selected)} /> : <ReceiptSkeleton />}
             </aside>
           </div>
         </section>
@@ -218,7 +352,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mt-3 border-t-2 border-ink">
-            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} />
+            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} action={closeButton} />
           </div>
           {shown.length < filtered.length && (
             <button type="button" onClick={() => setExpanded(true)} className="mt-4 min-h-11 rounded-md border border-rule bg-paper-light px-4 text-sm hover:bg-paper">
@@ -233,6 +367,24 @@ export default function Home() {
           </Link>
         </section>
       </div>
+      {tracts.data && (
+        <AddStoreDialog
+          open={adding === "form"}
+          draft={draft}
+          onDraft={setDraft}
+          tracts={tracts.data}
+          typicalChain={typicalChainSize(stores.data)}
+          onClose={() => setAdding("closed")}
+          onPickOnMap={() => {
+            setAdding("map");
+            document.querySelector("#find figure")?.scrollIntoView({ block: "start" });
+          }}
+          onAdd={(store) => {
+            setAdding("closed");
+            sim.add(store);
+          }}
+        />
+      )}
     </>
   );
 }

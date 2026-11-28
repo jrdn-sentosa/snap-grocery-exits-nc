@@ -1,11 +1,16 @@
 """Export the static JSON the Grocery Watch website reads (frontend/public/data/).
 
-Run: uv run python src/site/01_export_site_data.py     then:  uv run python src/site/02_check_export.py
+Run: uv run python src/site/00_download_county_income.py   (once; needs CENSUS_API_KEY)
+     uv run python src/site/01_export_site_data.py     then:  uv run python src/site/02_check_export.py
 
 Outputs
   stores.json    Mecklenburg grocery stores authorized on Jan 1, 2024: identity, address, coordinates, Record ID, the 22 API
                  input keys (year + 20 model inputs + dist_other_grocery_jan1_mi), display context, 2 nearest alternatives.
-  tracts.geojson Mecklenburg 2020 census tracts with ACS 2018-2022 display values and past-exit shading (2008-2021 only).
+  tracts.geojson Mecklenburg 2020 census tracts with ACS 2018-2022 display values, past-exit shading (2008-2021 only), and the
+                 1-mile coverage layer: share of the tract's area beyond 1.00 mile of any SNAP grocery authorized on Jan 1, 2024,
+                 a low-income flag, and a point inside the tract (for the "add a store" form).
+  coverage.json  coordinates the what-if simulator needs around the county: SNAP groceries (NC with Record ID; SC without) and
+                 convenience stores authorized on Jan 1, 2024, and NC grocery ends in 2023 (a Jan-1 model input). No dates.
   meta.json      store-type exit rates (2012-2021), grocery-only pie of how authorizations ended (through 2021), counts.
 
 Test-period rule (CLAUDE.md hard rules 1 and 2). The 2024 cohort is in the reserved test file, so:
@@ -13,6 +18,9 @@ Test-period rule (CLAUDE.md hard rules 1 and 2). The 2024 cohort is in the reser
     filtered to year == 2024 on read. No exit_*, qa_*, impact_*, bias_* or date column is ever loaded from it.
   * No end date is read at all for 2024: the "active on Jan 1, 2024" set is the 2024 store-year rows themselves (nearest
     alternatives), and addresses come from spells.parquet with a whitelist that excludes spell_end and every outcome flag.
+  * coverage.json reads periods_spells.parquet (and the SC rows of the national file) only to decide which stores were
+    authorized on Jan 1, 2024, and which NC grocery authorizations ended during 2023 (information available on Jan 1, 2024,
+    the model input n_grocery_ends_1mi_prior12m). No date is written.
   * Everything outcome-based (tract shading, store-type rates, the pie, past exits that left a gap) uses
     store_year_trainval.parquet (years 2008-2021) and spells that ended on or before 2021-12-31. Asserted below.
 Logged in docs/test_reservation_log.md.
@@ -32,6 +40,8 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "prep"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "model"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coverage as cov  # noqa: E402
 from store_prep import FIELD_RULES  # noqa: E402  (the API's own validation rules)
 from common import DATA_THROUGH, GROCERY_TYPES, INTERIM, PROCESSED, RAW, ROOT, VAL_END_YEAR  # noqa: E402
 
@@ -165,7 +175,15 @@ def main() -> None:
     ctx05d = importlib.import_module("05d_context_columns")
     periods = pq.read_table(INTERIM / "periods_spells.parquet", columns=["record_id", "auth_date", "end_date", "is_grocery", "latitude", "longitude", "store_name", "store_type", "county"]).to_pandas()
     pts = ctx05d._active_groceries(periods, pd.Timestamp(SCORE_YEAR, 1, 1))[["record_id", "store_name", "store_type", "latitude", "longitude", "county"]].reset_index(drop=True)
-    del periods
+    score_date = pd.Timestamp(SCORE_YEAR, 1, 1)
+    extra = pq.read_table(INTERIM / "periods_spells.parquet", columns=["record_id", "auth_date", "end_date", "is_grocery", "is_convenience", "latitude", "longitude"]).to_pandas()
+    extra = extra[extra["latitude"].notna()]
+    active = (extra["auth_date"].isna() | (extra["auth_date"] <= score_date)) & (extra["end_date"].isna() | (extra["end_date"] >= score_date))
+    convenience = extra.loc[active & extra["is_convenience"], ["record_id", "latitude", "longitude"]]
+    # same window as 05_features: grocery authorizations that ended in the calendar year before the score date
+    prior = extra["is_grocery"] & (extra["end_date"] >= pd.Timestamp(SCORE_YEAR - 1, 1, 1)) & (extra["end_date"] < score_date)
+    ended_prior = extra.loc[prior, ["record_id", "latitude", "longitude"]]
+    del periods, extra
     assert pts["record_id"].is_unique, "a record has two periods authorized on Jan 1, 2024"
     xy = gpd.GeoSeries(gpd.points_from_xy(pts["longitude"], pts["latitude"]), crs=4326).to_crs(32119)   # NC State Plane (same as 05)
     own_xy = gpd.GeoSeries(gpd.points_from_xy(meck["longitude"], meck["latitude"]), crs=4326).to_crs(32119)
@@ -250,14 +268,41 @@ def main() -> None:
                     worst = max(worst, abs(a_ - b_) / max(1.0, abs(a_)))
     print(f"tract-level inputs match the 2024 stores' inputs (max relative difference {worst:.1e})")
     assert worst < 1e-9
+    # ------------------------------------------------------------------------------------- 1-mile coverage layer (our measure)
+    full = gpd.read_file(RAW / "tl_2020_37_tract.shp")
+    full = full[full["COUNTYFP"] == COUNTY_FIPS][["GEOID", "geometry"]]          # full-resolution polygons for the area shares
+    county_m = shapely.union_all(full.to_crs(cov.CRS_M).geometry.values)
+    nc_g = cov.near(pts[["record_id", "latitude", "longitude"]], county_m)
+    sc_g = cov.near(cov.sc_groceries(RAW, score_date, GROCERY_TYPES).reset_index(drop=True), county_m)
+    uncovered = cov.uncovered_share(full, pd.concat([nc_g[["latitude", "longitude"]], sc_g], ignore_index=True))
+    inside = full.to_crs(cov.CRS_M).representative_point().to_crs(4326)          # always inside its polygon
+    centers = {g_: [round(float(p_.x), 5), round(float(p_.y), 5)] for g_, p_ in zip(full["GEOID"], inside)}
+    counties = pd.read_csv(RAW / "acs" / f"acs5_{acs_end}_nc_county.csv", dtype={"geoid": str}).set_index("geoid")
+    county_median = float(counties.at[f"37{COUNTY_FIPS}", "B19013_001E"])
+    assert county_median > 0
+    coverage = {
+        "scored_on": f"{SCORE_YEAR}-01-01", "radius_mi": cov.RADIUS_MI, "columns": {"groceries": ["record_id", "lon", "lat"], "other": ["lon", "lat"]},
+        "groceries": cov.point_rows(nc_g, True),
+        "sc_groceries": cov.point_rows(sc_g, False),
+        "convenience": cov.point_rows(cov.near(convenience, county_m), False),
+        "n_grocery_ends_1mi_prior12m_points": cov.point_rows(cov.near(ended_prior, county_m), True),
+    }
+    (OUT / "coverage.json").write_text(json.dumps(coverage, separators=(",", ":")), encoding="utf-8")
+    print(f"coverage.json: {len(nc_g)} NC + {len(sc_g)} SC groceries, {len(coverage['convenience'])} convenience, "
+          f"{len(coverage['n_grocery_ends_1mi_prior12m_points'])} grocery ends in {SCORE_YEAR - 1}")
+
     props = []
     for gid in tr["GEOID"]:
         a = acs.loc[gid] if gid in acs.index else None
         sy = int(g["store_years"].get(gid, 0))
         ex = int(g["exits"].get(gid, 0))
         status = "none" if sy == 0 else ("low_data" if sy < MIN_STORE_YEARS else "ok")   # none: never had a SNAP grocery; low_data: drawn as "not enough data"
+        share = float(uncovered[gid])
+        low = cov.low_income(tin.at[gid, "pct_poverty"], tin.at[gid, "median_hh_income"], county_median)
         props.append({
             "geoid": gid, "name": None, "store_years_0821": sy,
+            "uncovered_share": round(share, 4), "low_income": low, "low_income_uncovered": bool(low) and round(share, 4) > cov.MOSTLY_UNCOVERED,
+            "center": centers[gid],
             "exit_share_0821": round(ex / sy, 4) if status == "ok" else None, "shade_status": status,
             "inputs": {k: clean(tin.at[gid, k]) if gid in tin.index else None for k in TRACT_INPUT_KEYS},
             **{k: clean(a[k]) if a is not None else None for k in ["population", "households", "snap_households", "snap_share", "no_car_households", "no_car_share", "median_hh_income"]},
@@ -301,10 +346,22 @@ def main() -> None:
         "type_rates": {"years": list(RATE_YEARS), "scope": "all NC grocery store-years", "by_type": rates, "overall": overall},
         "pie": {"through": str(DATA_THROUGH), "statewide": pie(ended), "mecklenburg": pie(ended[ended["county"] == COUNTY])},
         "past_exit_gap": {"years": list(SHADE_YEARS), "gap_distance_mi": 1, **gap},
+        "coverage": {
+            "radius_mi": cov.RADIUS_MI, "county_median_hh_income": county_median, "poverty_at_least": cov.POVERTY_AT_LEAST,
+            "income_at_most_share_of_county": cov.INCOME_AT_MOST, "mostly_uncovered_over": cov.MOSTLY_UNCOVERED,
+            "nc_groceries": len(nc_g), "sc_groceries": len(sc_g),
+            "tracts_low_income": sum(p["low_income"] is True for p in props), "tracts_low_income_unknown": sum(p["low_income"] is None for p in props),
+            "tracts_mostly_uncovered": sum(p["uncovered_share"] > cov.MOSTLY_UNCOVERED for p in props),
+            "tracts_highlighted": sum(p["low_income_uncovered"] for p in props),
+            "definition": "Low income: tract poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median "
+                          "(ACS 2018-2022). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income "
+                          "against the state or metro-area median.",
+            "definition_source": "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/",
+        },
         "shading": {"years": list(SHADE_YEARS), "min_store_years": MIN_STORE_YEARS, "label": "exit_12m (primary, batch ends included)"},
     }
     (OUT / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    print(json.dumps({k: meta[k] for k in ["type_rates", "pie", "past_exit_gap"]}, indent=1))
+    print(json.dumps({k: meta[k] for k in ["coverage", "past_exit_gap"]}, indent=1))
 
 
 if __name__ == "__main__":
