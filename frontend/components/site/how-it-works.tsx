@@ -257,6 +257,11 @@ export function HowItWorks() {
             <strong className="text-ink">Why the baseline’s {T.top50.baseline} understates it.</strong> The baseline gives every store of a type the same score, so which small grocery stores land in its top 50 is a random tie-break.
             Small grocery stores had {T.top50.smallExits} exits in {T.top50.smallStoreYears} store-years, so a random pick of {T.top50.flagged} would catch about {T.top50.randomSmallGrocery}; this one draw caught {T.top50.baseline}. Compare
             the model’s {T.top50.model} with about {T.top50.randomSmallGrocery}, not with {T.top50.baseline}. The precision-recall AUC comparison does not rest on that one draw.
+            <sup>
+              <a id="fn-random-ref" href="#fn-random" className="ml-0.5 text-forest underline" aria-label="Footnote: how about 17 is worked out">
+                *
+              </a>
+            </sup>
           </li>
           <li>
             <strong className="text-ink">Probabilities ran high.</strong> The average prediction was {(T.calibration.meanPredicted * 100).toFixed(2)}% against {(T.calibration.observed * 100).toFixed(2)}% observed, about 40% higher. Use scores
@@ -267,6 +272,13 @@ export function HowItWorks() {
             difference {T.strict.diff} (95% interval {T.strict.diffCi}). On this measure of exits the baseline’s Brier score was slightly better ({T.strict.brierBaseline.toFixed(4)} against {T.strict.brierModel.toFixed(4)}).
           </li>
         </ul>
+        <p id="fn-random" className="mt-3 max-w-3xl scroll-mt-4 text-xs text-ink-2">
+          * About {T.top50.randomSmallGrocery}: {T.top50.smallExits} exits ÷ {T.top50.smallStoreYears} small-grocery store-years × {T.top50.flagged} flags ≈{" "}
+          {((T.top50.smallExits / T.top50.smallStoreYears) * T.top50.flagged).toFixed(1)}. It pools the three years, and was worked out after the evaluation from its published counts; it was not one of the planned measures.{" "}
+          <a href="#fn-random-ref" className="text-forest underline">
+            Back to the text
+          </a>
+        </p>
         <p className="mt-3 text-sm">
           <a className="text-forest underline underline-offset-2" href="https://github.com/jrdn-sentosa/snap-grocery-exits-nc/blob/main/docs/test_results.md">
             Full test results
