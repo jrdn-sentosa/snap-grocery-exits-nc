@@ -74,8 +74,9 @@ The same notice as a PDF on `www.usda.gov` refused automated access, so the bull
 | Camino Food Farmacy, Heart & Hands, Hope Street Food Pantry, Lemontree, county Senior Nutrition Program | Named on the [county food security page](https://health.mecknc.gov/services/food-security) but not checked against their own sites; the pantry finders above cover them |
 | Individual staff names, emails and direct lines | Left out by rule |
 
-## Found while checking: other site pages are out of date
+## Related site wording
 
-The Store map and Highest risk notice ("In effect since Nov 4, 2026 ... Every SNAP store must now carry ...",
-`frontend/components/site/notice-band.tsx`) and a sentence on How it works (`how-it-works.tsx`) predate the November 13 extension. The
-compliance date is now **February 11, 2027**. These were not changed as part of this page.
+While checking these sources, the site's stocking-rule notice was found to predate the November 13 extension. It was corrected on
+`main` on 2026-11-28 (commit `ec59af1`): the notice band and How it works now give **February 11, 2027** and cite
+[USDA's retailer notice](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf),
+the PDF of the bulletin listed above. The How to help page gives the same date.
