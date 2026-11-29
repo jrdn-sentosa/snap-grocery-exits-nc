@@ -64,3 +64,8 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
   rows of the national USDA file, to list stores authorized on Jan 1, 2024 and NC grocery ends during 2023 (the model input `n_grocery_ends_1mi_prior12m`).
 - **Output:** `frontend/public/data/coverage.json`: coordinates and NC Record IDs; no date. No outcome statistic was computed.
 - **Use:** display and the inputs of a hypothetical added store. The model, tiers and cutoffs are unchanged.
+
+### 2026-11-28: report figures from the saved test predictions (after the evaluation)
+- **What was read:** `src/model/13_test_figures.py` reads `data/processed/test_predictions.parquet` (written by the single run) to draw `figures/test/`. No model is
+  loaded and nothing is scored or re-fitted; the script first checks that the counts, PR-AUC and Brier scores equal `docs/test_results.csv`.
+- **Use:** report figures only.

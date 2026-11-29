@@ -1,0 +1,17 @@
+group,series,count,total,share
+"Small grocery, independent",Share of store-years,638,6445,0.09899146625290924
+"Small grocery, 2+ same name",Share of store-years,34,6445,0.005275407292474787
+"Other types, independent",Share of store-years,1375,6445,0.21334367726920092
+"Other types, 2+ same name",Share of store-years,4392,6445,0.6814584949573312
+"Small grocery, independent",Share of exits,73,171,0.4269005847953216
+"Small grocery, 2+ same name",Share of exits,4,171,0.023391812865497075
+"Other types, independent",Share of exits,43,171,0.25146198830409355
+"Other types, 2+ same name",Share of exits,51,171,0.2982456140350877
+"Small grocery, independent",Share of model flags,141,150,0.94
+"Small grocery, 2+ same name",Share of model flags,9,150,0.06
+"Other types, independent",Share of model flags,0,150,0.0
+"Other types, 2+ same name",Share of model flags,0,150,0.0
+"Small grocery, independent",Share of baseline flags,136,150,0.9066666666666666
+"Small grocery, 2+ same name",Share of baseline flags,13,150,0.08666666666666667
+"Other types, independent",Share of baseline flags,0,150,0.0
+"Other types, 2+ same name",Share of baseline flags,0,150,0.0

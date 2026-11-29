@@ -1,0 +1,17 @@
+label,metric,tract_majority,series,numerator,denominator,value
+exit_12m,fpr,Black,Model,34,726,0.046831955922865015
+exit_12m,fpr,White,Model,55,3974,0.013839959738298943
+exit_12m,fpr,Black,Baseline,22,726,0.030303030303030304
+exit_12m,fpr,White,Baseline,69,3974,0.017362858580775038
+exit_12m,precision,Black,Model,8,42,0.19047619047619047
+exit_12m,precision,White,Model,10,65,0.15384615384615385
+exit_12m,precision,Black,Baseline,2,24,0.08333333333333333
+exit_12m,precision,White,Baseline,4,73,0.0547945205479452
+exit_12m_strict,fpr,Black,Model,36,726,0.049586776859504134
+exit_12m_strict,fpr,White,Model,56,3974,0.014091595369904378
+exit_12m_strict,fpr,Black,Baseline,25,726,0.03443526170798898
+exit_12m_strict,fpr,White,Baseline,65,3974,0.016356316054353295
+exit_12m_strict,precision,Black,Model,6,42,0.14285714285714285
+exit_12m_strict,precision,White,Model,9,65,0.13846153846153847
+exit_12m_strict,precision,Black,Baseline,1,26,0.038461538461538464
+exit_12m_strict,precision,White,Baseline,8,73,0.1095890410958904
