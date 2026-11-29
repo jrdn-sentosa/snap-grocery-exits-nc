@@ -122,45 +122,6 @@
   text-transform: uppercase;
 }
 
-/* ---------------------------------------------------------------- the home banner
-   Tract cells behind the headline, still: a quarter tinted in three shades from the pie (deep red, coral, sand). */
-.hero-cell {
-  fill-opacity: 0;
-  stroke: color-mix(in srgb, var(--paper-rule) 55%, var(--paper));
-  stroke-width: 0.8px;
-  vector-effect: non-scaling-stroke;
-}
-.hero-cell.c0 {
-  fill: var(--tomato);
-}
-.hero-cell.c1 {
-  fill: #d97a57;
-}
-.hero-cell.c2 {
-  fill: #ecd9b3;
-}
-.hero-cell.t1 {
-  fill-opacity: 0.2;
-}
-.hero-cell.t2 {
-  fill-opacity: 0.28;
-}
-.hero-cell.t3 {
-  fill-opacity: 0.35;
-}
-/* one soft oval: nearly plain behind the words, the map strengthening toward the edges, no straight end anywhere */
-.hero-fade {
-  --oval: radial-gradient(ellipse 65% 75% at 50% 50%, rgb(0 0 0 / 0.04) 0%, rgb(0 0 0 / 0.09) 58%, rgb(0 0 0 / 0.75) 76%, #000 88%);
-  -webkit-mask-image: var(--oval);
-  mask-image: var(--oval);
-}
-/* on a phone the words fill most of the width, so the plain part of the oval is wider and plainer */
-@media (max-width: 640px) {
-  .hero-fade {
-    --oval: radial-gradient(ellipse 90% 85% at 50% 50%, rgb(0 0 0 / 0.02) 0%, rgb(0 0 0 / 0.025) 62%, rgb(0 0 0 / 0.45) 78%, #000 100%);
-  }
-}
-
 /* ---------------------------------------------------------------- small motions: short, and the same everywhere */
 :root {
   --motion-fast: 180ms; /* color, lift, fade */
