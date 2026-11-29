@@ -11,6 +11,7 @@ export const NAV = [
   { href: "/highest-risk", label: "Highest risk" },
   { href: "/check", label: "Check a store" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/help", label: "How to help" },
 ] as const;
 
 export function Header() {
@@ -19,16 +20,16 @@ export function Header() {
   return (
     <header className="no-print border-b-2 border-ink bg-paper">
       <div className="mx-auto flex max-w-[1440px] items-center gap-6 px-4 py-3 md:px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Grocery Watch home">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="SNAPshot home">
           <span className="grid size-8 place-items-center rounded-full bg-forest text-paper-light">
             <MapPin className="size-4" aria-hidden />
           </span>
           <span className="leading-none">
-            <span className="block font-wordmark text-xl text-forest">Grocery Watch</span>
+            <span className="block font-wordmark text-xl text-forest">SNAPshot</span>
             <span className="label-mono mt-0.5 hidden text-[0.625rem] text-ink-2 sm:block">Charlotte · Mecklenburg Co., NC</span>
           </span>
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-5 md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-5 lg:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -40,9 +41,9 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <span className="label-mono ml-auto hidden text-ink-2 md:block">{SCORE_DATE_LABEL}</span>
+        <span className="label-mono ml-auto hidden text-ink-2 xl:block">{SCORE_DATE_LABEL}</span>
         <Sheet>
-          <SheetTrigger className="ml-auto grid size-11 place-items-center rounded-md border border-rule md:hidden" aria-label="Menu">
+          <SheetTrigger className="ml-auto grid size-11 place-items-center rounded-md border border-rule lg:hidden" aria-label="Menu">
             <Menu className="size-5" aria-hidden />
           </SheetTrigger>
           <SheetContent side="right" className="bg-paper">

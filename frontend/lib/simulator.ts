@@ -40,7 +40,7 @@ export function useSimulator(rows: Row[], tracts: TractsFile | undefined, cov: C
         const counted = countsAsCoverage(cov, scenario.id);
         const change = counted
           ? coverageChange([row.store.lon, row.store.lat], cov, tracts, scenario.id)
-          : { areaSqMi: 0, snapHouseholds: 0, noCarHouseholds: 0, tractsMissingCounts: 0, geometry: null };
+          : { areaSqMi: 0, snapHouseholds: 0, noCarHouseholds: 0, tractsMissingCounts: 0, tracts: [], geometry: null };
         return { kind: "close", row, change, counted };
       }
       const { store } = scenario;

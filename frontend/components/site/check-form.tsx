@@ -389,7 +389,7 @@ export function CheckForm() {
             <div className={status === "loading" ? "opacity-60" : ""}>
               <article className="relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label="Risk estimate">
                 <header className="text-center">
-                  <p className="label-mono font-medium">Grocery Watch · Charlotte</p>
+                  <p className="label-mono font-medium">SNAPshot · Charlotte</p>
                   <p className="label-mono mt-1 text-ink-2">Risk estimate · {startStore ? "adjusted store" : "entered store"}</p>
                 </header>
                 <hr className="my-4 border-dashed border-rule" />

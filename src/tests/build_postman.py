@@ -150,7 +150,7 @@ def build() -> tuple[str, str]:
     items += [invalid_item(e, all_saved) for e in examples["invalid_examples"]]
     info = {
         **old["info"],
-        "name": "Grocery Watch API",
+        "name": "SNAPshot API",
         "description": "Tests for the SNAP grocery exit risk API. Built by src/tests/build_postman.py from docs/model_examples_d4.json; "
                        "do not edit by hand. Collection started by Nick Daniels.",
     }
@@ -159,7 +159,7 @@ def build() -> tuple[str, str]:
     env = json.loads(ENVIRONMENT.read_text(encoding="utf-8"))
     environment = {
         "id": env["id"],
-        "name": "grocery-watch-api",
+        "name": "SNAPshot API",
         "values": [{"key": "base_url", "value": BASE_URL, "type": "default", "enabled": True}],
         "_postman_variable_scope": "environment",
     }

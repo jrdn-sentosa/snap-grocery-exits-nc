@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowRight, Plus, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { HeroMap } from "@/components/site/hero-map";
 import { AddStoreDialog, EMPTY_DRAFT, type Draft } from "@/components/site/add-store-dialog";
 import { ApiErrorBanner, WakingNotice } from "@/components/site/api-banner";
 import { NoticeBand } from "@/components/site/notice-band";
@@ -16,6 +17,7 @@ import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
 import { useSimulator } from "@/lib/simulator";
+import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
@@ -73,6 +75,20 @@ export default function Home() {
       : sim.result?.kind === "add"
         ? { tone: "gained", geometry: sim.result.change.geometry, center: [sim.result.store.lon, sim.result.store.lat] }
         : null;
+  // the coverage layer under the scenario; empty again after Reset, which restores the exported shading
+  const result = sim.result;
+  const tractData = tracts.data;
+  const mostlyOver = meta.data?.coverage.mostly_uncovered_over ?? 0.5;
+  const shifts = useMemo(() => (tractData && result && result.kind !== "failed" ? tractShifts(tractData, result.change, result.kind, mostlyOver) : []), [tractData, result, mostlyOver]);
+  const scenarioKind = result && result.kind !== "failed" ? result.kind : null;
+  const moved = new Map(shifts.map((s) => [s.geoid, s]));
+  const highlighted = (tractData?.features ?? [])
+    .map((f) => {
+      const s = moved.get(f.properties.geoid);
+      return s ? { ...f.properties, uncovered_share: s.after, low_income_uncovered: s.flaggedAfter, changed: true } : { ...f.properties, changed: false };
+    })
+    .filter((p) => p.low_income_uncovered)
+    .sort((a, b) => b.uncovered_share - a.uncovered_share);
   function select(id: string) {
     if (sim.scenario?.kind === "close" && sim.scenario.id !== id) sim.reset(); // the scenario belongs to the store it was run on
     setPicked(id);
@@ -99,33 +115,30 @@ export default function Home() {
 
   return (
     <>
-      {/* hero: tract choropleth behind the headline */}
+      {/* hero: tract cells behind the headline; decoration only */}
       <section className="relative isolate overflow-hidden border-b-2 border-ink">
-        <div className="absolute inset-0 -z-10" aria-hidden>
-          {tracts.data && <TractMap tracts={tracts.data} mode="exits" decorative className="h-full w-full" />}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--paper)_10%,transparent_60%)] opacity-80" />
+        <div className="pointer-events-none absolute inset-0 -z-20" aria-hidden="true" data-hero-map>
+          {tracts.data && <HeroMap tracts={tracts.data} />}
         </div>
         <div className="mx-auto flex min-h-[420px] max-w-[1440px] flex-col items-center justify-center px-4 py-14 text-center md:min-h-[520px]">
-          <p className="label-mono tracking-[0.2em]">Charlotte–Mecklenburg · North Carolina</p>
-          <h1 className="mt-4 max-w-4xl font-serif text-5xl leading-[0.95] md:text-8xl">
-            Which grocery stores <em className="text-tomato">will lose SNAP?</em>
-          </h1>
-          <p className="mt-5 max-w-xl text-lg">Predicting SNAP grocery store exits, store by store, and who would be left without one nearby.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <a href="#find" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
-              Find a store <ArrowDown className="size-4" aria-hidden />
-            </a>
-            <Link href="/highest-risk" className="inline-flex min-h-11 items-center rounded-md border border-rule bg-paper-light px-4 hover:bg-paper">
-              See highest-risk stores
-            </Link>
+          <div className="relative flex flex-col items-center">
+            {/* solid paper behind the words, fading out at its edges: the text contrast is the same whatever the cells do */}
+            <div aria-hidden="true" data-hero-wash className="pointer-events-none absolute -inset-x-4 -inset-y-2 -z-10 rounded-[2.5rem] bg-paper shadow-[0_0_2rem_1.25rem_var(--paper)]" />
+            {/* one line even before the web font arrives, so the headline does not jump when it does */}
+            <p className="label-mono whitespace-nowrap">Charlotte–Mecklenburg · North Carolina</p>
+            <h1 className="mt-4 max-w-4xl font-serif text-5xl leading-[0.95] md:text-8xl">
+              Which grocery stores <em className="text-tomato">will lose SNAP?</em>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg">Predicting SNAP grocery store exits, store by store, and who would be left without one nearby.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="#find" className="inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
+                Find a store <ArrowDown className="size-4" aria-hidden />
+              </a>
+              <Link href="/highest-risk" className="inline-flex min-h-11 items-center rounded-md border border-rule bg-paper-light px-4 hover:bg-paper">
+                See highest-risk stores
+              </Link>
+            </div>
           </div>
-        </div>
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 pb-4 md:flex-row md:items-end md:justify-between md:px-5">
-          <ShadeLegend mode="exits" />
-          <p className="max-w-md border border-ink bg-paper-light px-3 py-2 text-sm">
-            Census tracts shaded by the share of SNAP grocery store-years ending in an exit, 2008–2021, including administrative batch deauthorizations. Tracts with fewer than {meta.data?.shading.min_store_years ?? 15} store-years are left
-            unshaded because there is too little data; a blank tract does not mean no exits.
-          </p>
         </div>
       </section>
 
@@ -238,6 +251,7 @@ export default function Home() {
                       matchIds={matchIds}
                       onSelect={select}
                       overlay={overlay}
+                      shifts={shifts}
                       onPlace={
                         adding === "map"
                           ? ([lon, lat]) => {
@@ -275,33 +289,39 @@ export default function Home() {
                   </span>
                   {overlay && (
                     <span className="flex items-center gap-1.5">
-                      <span aria-hidden className={`inline-block size-3.5 ${overlay.tone === "lost" ? "bg-[#4b2e83]" : "bg-[#0f766e]"}`} />
+                      <span aria-hidden className={`inline-block size-3.5 border-[3px] ${overlay.tone === "lost" ? "border-[#2d1a57]" : "border-[#064e48]"}`} />
                       {overlay.tone === "lost" ? "Would newly be beyond 1 mile" : "Would newly be within 1 mile"}
                     </span>
                   )}
                 </div>
               </figure>
               <div className="mt-3">
-                <ShadeLegend mode={mode} />
+                <ShadeLegend mode={mode} scenario={scenarioKind} changed={shifts.length} />
               </div>
+              {mode === "exits" && (
+                <p className="mt-2 text-xs leading-snug text-ink-2">
+                  Census tracts are shaded by the share of SNAP grocery store-years ending in an exit, 2008–2021, including administrative batch deauthorizations. Tracts with fewer than{" "}
+                  {meta.data?.shading.min_store_years ?? 15} store-years are left unshaded because there is too little data; a blank tract does not mean no exits.
+                </p>
+              )}
               {mode === "desert" && meta.data && tracts.data && (
                 <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
                   <summary className="min-h-8 cursor-pointer font-medium">
-                    {meta.data.coverage.tracts_highlighted} highlighted tracts, as a list
+                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on Jan 1, 2024)`}
                   </summary>
                   <ul className="mt-2 divide-y divide-rule">
-                    {tracts.data.features
-                      .map((f) => f.properties)
-                      .filter((p) => p.low_income_uncovered)
-                      .sort((a, b) => b.uncovered_share - a.uncovered_share)
-                      .map((p) => (
-                        <li key={p.geoid} className="flex flex-wrap justify-between gap-x-3 py-1.5">
-                          <span>{p.name}</span>
-                          <span className="font-mono tabular-nums">
-                            {Math.round(p.uncovered_share * 100)}% of area beyond 1 mile · {fmtInt(p.snap_households)} SNAP households in tract
-                          </span>
-                        </li>
-                      ))}
+                    {highlighted.map((p) => (
+                      <li key={p.geoid} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                        <span>
+                          {p.name}
+                          {p.changed && " · changed in this scenario"}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {p.changed && "about "}
+                          {Math.round(p.uncovered_share * 100)}% of area beyond 1 mile · {fmtInt(p.snap_households)} SNAP households in tract
+                        </span>
+                      </li>
+                    ))}
                   </ul>
                   <p className="mt-2 text-xs text-ink-2">
                     {meta.data.coverage.definition}{" "}
@@ -316,7 +336,7 @@ export default function Home() {
 
             <aside aria-label="Selected store" className="min-w-0">
               {sim.scenario && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
-              {sim.result && <ScenarioPanel result={sim.result} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
+              {sim.result && <ScenarioPanel result={sim.result} shifts={shifts} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
               {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={closeButton(selected)} /> : <ReceiptSkeleton />}
             </aside>
           </div>

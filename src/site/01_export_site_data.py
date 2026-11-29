@@ -1,4 +1,4 @@
-"""Export the static JSON the Grocery Watch website reads (frontend/public/data/).
+"""Export the static JSON the SNAPshot website reads (frontend/public/data/).
 
 Run: uv run python src/site/00_download_county_income.py   (once; needs CENSUS_API_KEY)
      uv run python src/site/01_export_site_data.py     then:  uv run python src/site/02_check_export.py

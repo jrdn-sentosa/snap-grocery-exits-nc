@@ -12,7 +12,8 @@ const plexMono = IBM_Plex_Mono({ weight: ["400", "500"], subsets: ["latin"], var
 const fraunces = Fraunces({ weight: ["500", "600"], subsets: ["latin"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: { default: "Grocery Watch: SNAP grocery exit risk, Charlotte–Mecklenburg", template: "%s · Grocery Watch" },
+  title: { default: "SNAPshot: SNAP grocery exit risk, Charlotte–Mecklenburg", template: "%s · SNAPshot" },
+  applicationName: "SNAPshot",
   description:
     "Which SNAP-authorized grocery stores in Mecklenburg County are most likely to lose SNAP authorization, and who would be left without one nearby. Scores as of Jan 1, 2024.",
 };

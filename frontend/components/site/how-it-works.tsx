@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ExitPie, PIE_SLICES, piePercent } from "@/components/site/exit-pie";
 import { NoticeBand } from "@/components/site/notice-band";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeta, useModelInfo, useStores } from "@/lib/data";
@@ -8,7 +9,6 @@ import { TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/
 import { COVERAGE_NOTE, STOCKING_NOTE, STOCKING_NOTICE_URL, SUPPORT_NOTE } from "@/lib/site";
 import { TEST as T } from "@/lib/test-results";
 import { VALIDATION as V } from "@/lib/validation";
-import type { PieCounts } from "@/lib/types";
 
 function H2({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
@@ -19,42 +19,6 @@ function H2({ children, id }: { children: React.ReactNode; id?: string }) {
 }
 
 const pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
-
-/** Pie of how grocery authorizations ended. The ownership-change slice is pulled out: it is the one that is not an exit. */
-function Pie({ pie }: { pie: PieCounts }) {
-  const slices = [
-    { key: "other_exit", n: 1, share: pie.other_exit.share, color: "#b23a12", text: "#fffdf7" },
-    { key: "batch", n: 2, share: pie.batch.share, color: "#d97a57", text: "#fffdf7" },
-    { key: "ownership_change", n: 3, share: pie.ownership_change.share, color: "#ecd9b3", text: "#1c2b22" },
-  ];
-  const R = 90;
-  const C = 110;
-  let a0 = -Math.PI / 2;
-  const arcs = slices.map((s) => {
-    const a1 = a0 + s.share * 2 * Math.PI;
-    const mid = (a0 + a1) / 2;
-    const pull = s.key === "ownership_change" ? 10 : 0;
-    const ox = Math.cos(mid) * pull;
-    const oy = Math.sin(mid) * pull;
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    const d = `M ${C + ox} ${C + oy} L ${C + ox + R * Math.cos(a0)} ${C + oy + R * Math.sin(a0)} A ${R} ${R} 0 ${large} 1 ${C + ox + R * Math.cos(a1)} ${C + oy + R * Math.sin(a1)} Z`;
-    const out = { ...s, d, lx: C + ox + R * 0.6 * Math.cos(mid), ly: C + oy + R * 0.6 * Math.sin(mid) };
-    a0 = a1;
-    return out;
-  });
-  return (
-    <svg viewBox="0 0 220 220" className="mx-auto w-full max-w-[260px]" role="img" aria-label={`Pie chart: ${slices.map((s) => `${s.key.replace("_", " ")} ${pct1(s.share)}`).join(", ")}`}>
-      {arcs.map((s) => (
-        <g key={s.key}>
-          <path d={s.d} fill={s.color} stroke="#fffdf7" strokeWidth={2} />
-          <text x={s.lx} y={s.ly} textAnchor="middle" dominantBaseline="central" fontSize="22" fontFamily="var(--font-fraunces), serif" fontWeight="600" fill={s.text}>
-            {s.n}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
 
 function Tile({ label, value, note }: { label: string; value: React.ReactNode; note: React.ReactNode }) {
   return (
@@ -130,26 +94,22 @@ export function HowItWorks() {
           </div>
         </div>
 
-        <div className="mt-8 grid items-center gap-8 md:grid-cols-[260px_minmax(0,1fr)]">
-          {pie ? <Pie pie={pie} /> : <Skeleton className="mx-auto size-56 rounded-full" />}
+        <div className="mt-8 grid items-center gap-8 md:grid-cols-[300px_minmax(0,1fr)]">
+          {pie ? <ExitPie pie={pie} /> : <Skeleton className="mx-auto size-64 rounded-full" />}
           <div>
             <h3 className="font-medium">How SNAP grocery authorizations ended, North Carolina, through 2021</h3>
-            <p className="label-mono mt-1 text-ink-2">The served slice isn’t an exit: the store kept going under new owners</p>
+            <p className="label-mono mt-1 text-ink-2">Slice 3 isn’t an exit: the store kept going under new owners</p>
             <ol className="mt-3 divide-y divide-rule border-y border-rule">
-              {[
-                ["1", "Other exits", "Authorization ended and no successor took over.", pie?.other_exit, "#b23a12"],
-                ["2", "Batch deauthorizations", "Ended on a date when many stores lost authorization at once. Counted as exits; results without them are reported too.", pie?.batch, "#d97a57"],
-                ["3", "Ownership changes", "A successor record took over the same store. Not counted as an exit.", pie?.ownership_change, "#ecd9b3"],
-              ].map(([n, t, body, share, color]) => (
-                <li key={n as string} className="flex items-start gap-3 py-2.5">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center text-xs font-medium" style={{ background: color as string, color: n === "3" ? "#1c2b22" : "#fffdf7" }}>
-                    {n as string}
+              {PIE_SLICES.map((s) => (
+                <li key={s.key} className="flex items-start gap-3 py-2.5">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center text-xs font-medium" style={{ background: s.color, color: s.text }}>
+                    {s.number}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{t as string}</p>
-                    <p className="text-sm text-ink-2">{body as string}</p>
+                    <p className="font-medium">{s.title}</p>
+                    <p className="text-sm text-ink-2">{s.body}</p>
                   </div>
-                  <span className="font-mono text-sm tabular-nums">{share ? pct1((share as { share: number }).share) : "…"}</span>
+                  <span className="font-mono text-sm tabular-nums">{pie ? piePercent(pie[s.key].n, pie.ended) : "…"}</span>
                 </li>
               ))}
             </ol>
