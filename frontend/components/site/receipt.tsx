@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Link2, Printer, Store as StoreIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, HandHeart, Link2, Printer, Store as StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Barcode } from "@/components/site/barcode";
@@ -163,6 +163,10 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
       </article>
 
       {closeAction && <div className="no-print mt-4">{closeAction}</div>}
+
+      <Link href="/help" className="no-print mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-forest px-3 text-sm font-medium text-paper-light hover:bg-forest-dark">
+        <HandHeart className="size-4" aria-hidden /> What can be done?
+      </Link>
 
       <div className="no-print mt-4 flex flex-wrap gap-2">
         <Button type="button" variant="outline" size="sm" onClick={copyLink}>
