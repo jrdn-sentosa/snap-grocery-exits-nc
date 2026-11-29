@@ -123,14 +123,12 @@
 }
 
 /* ---------------------------------------------------------------- the home banner
-   Tract cells behind the headline in three shades from the pie (deep red, coral, sand). A quarter start tinted; now and then a few
-   cells ease to the other state and back. Only opacity changes. */
+   Tract cells behind the headline, still: a quarter tinted in three shades from the pie (deep red, coral, sand). */
 .hero-cell {
   fill-opacity: 0;
   stroke: color-mix(in srgb, var(--paper-rule) 55%, var(--paper));
   stroke-width: 0.8px;
   vector-effect: non-scaling-stroke;
-  transition: fill-opacity 2.5s ease-in-out;
 }
 .hero-cell.c0 {
   fill: var(--tomato);
@@ -149,12 +147,6 @@
 }
 .hero-cell.t3 {
   fill-opacity: 0.35;
-}
-.hero-cell.hero-lit {
-  fill-opacity: 0.28;
-}
-.hero-cell:is(.t1, .t2, .t3).hero-lit {
-  fill-opacity: 0.05;
 }
 /* one soft oval: nearly plain behind the words, the map strengthening toward the edges, no straight end anywhere */
 .hero-fade {
