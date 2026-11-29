@@ -6,7 +6,8 @@ import { Footer } from "@/components/site/footer";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 const bagel = Bagel_Fat_One({ weight: "400", subsets: ["latin"], variable: "--font-bagel" });
-const instrument = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-instrument" });
+// the headline face: preloaded, and text shows in the fallback until it arrives
+const instrument = Instrument_Serif({ weight: "400", style: ["normal", "italic"], subsets: ["latin"], variable: "--font-instrument", display: "swap", preload: true });
 const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" });
 const plexMono = IBM_Plex_Mono({ weight: ["400", "500"], subsets: ["latin"], variable: "--font-plex-mono" });
 const fraunces = Fraunces({ weight: ["500", "600"], subsets: ["latin"], variable: "--font-fraunces" });

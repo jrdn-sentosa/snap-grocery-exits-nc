@@ -1,6 +1,7 @@
 import { Home } from "@/components/site/home";
-import { heroCells } from "@/lib/hero-cells";
+import { HERO_VIEW, heroCells } from "@/lib/hero-cells";
 
 export default function Page() {
-  return <Home heroCells={heroCells()} />;
+  const view = `${HERO_VIEW.min} ${HERO_VIEW.min} ${HERO_VIEW.span} ${HERO_VIEW.span}`;
+  return <Home heroCells={heroCells()} heroView={view} />;
 }

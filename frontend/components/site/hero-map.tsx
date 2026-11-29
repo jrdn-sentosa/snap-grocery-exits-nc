@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { HeroCell } from "@/lib/hero-cells";
 
 const EVERY_MS = 2500; // the CSS transition (.hero-cell in globals.css) takes the same time
 const randomBelow = (n: number) => Math.floor(Math.random() * n);
 
 /**
- * The backdrop behind the headline: the census tract cells, still. Every few seconds two to four of them ease into a faint red and
- * later ease back; only their opacity changes, and the browser does the fading from a class change. Decoration only: it carries no
+ * The backdrop behind the headline: the census tract cells, still, some of them tinted from the first paint. Every few seconds two
+ * to four ease to the other state (a tinted cell fades, a plain one tints) and later ease back; only opacity changes, and the browser
+ * does the fading from a class change. Decoration only: it carries no
  * values, takes no pointer or keyboard input and is hidden from assistive technology. The timer stops while the map is off screen
  * or the tab is hidden, and never starts for people who prefer reduced motion. The interactive map is further down the page.
- * `cells` are SVG paths in a 1000 x 1000 space (lib/hero-cells.ts).
+ * `cells` come from lib/hero-cells.ts; `view` is the part of that drawing the banner shows.
  */
-export function HeroMap({ cells }: { cells: string[] }) {
+export function HeroMap({ cells, view }: { cells: HeroCell[]; view: string }) {
   const ref = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -35,13 +37,12 @@ export function HeroMap({ cells }: { cells: string[] }) {
       return inBanner && Math.hypot(dx, dy) > 0.55;
     }
     function tick() {
-      // each set stays colored for two ticks: fading in, then holding, before it fades back
+      // each set stays changed for two ticks: easing over, then holding, before it eases back
       if (lit.length > 1) lit.shift()?.forEach((c) => c.classList.remove("hero-lit"));
       const next: SVGPathElement[] = [];
       const free = Array.from(all).filter((c) => !c.classList.contains("hero-lit") && visible(c));
       for (let n = Math.min(2 + randomBelow(3), free.length); n > 0; n--) {
         const [cell] = free.splice(randomBelow(free.length), 1);
-        cell.style.setProperty("--hero-strength", String((8 + randomBelow(13)) / 100)); // 8% to 20%
         cell.classList.add("hero-lit");
         next.push(cell);
       }
@@ -72,11 +73,10 @@ export function HeroMap({ cells }: { cells: string[] }) {
     };
   }, [cells]);
 
-  // the view is the middle of the county, so cells reach the edges of the banner around the headline
   return (
-    <svg ref={ref} viewBox="200 200 600 600" preserveAspectRatio="xMidYMid slice" focusable={false} className="h-full w-full">
-      {cells.map((d, i) => (
-        <path key={i} d={d} className="hero-cell" vectorEffect="non-scaling-stroke" />
+    <svg ref={ref} viewBox={view} preserveAspectRatio="xMidYMid slice" focusable={false} className="h-full w-full">
+      {cells.map((c, i) => (
+        <path key={i} d={c.d} className={`hero-cell ${c.tone}`} />
       ))}
     </svg>
   );

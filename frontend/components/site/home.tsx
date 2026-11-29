@@ -23,8 +23,9 @@ import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
 import type { Tier } from "@/lib/types";
+import type { HeroCell } from "@/lib/hero-cells";
 
-export function Home({ heroCells }: { heroCells: string[] }) {
+export function Home({ heroCells, heroView }: { heroCells: HeroCell[]; heroView: string }) {
   const { rows, stores, scores, meta, info } = useRows();
   const tracts = useTracts();
   const [mode, setMode] = useState<ShadeMode>("exits");
@@ -119,10 +120,10 @@ export function Home({ heroCells }: { heroCells: string[] }) {
       {/* hero: tract cells behind the headline; decoration only */}
       <section className="relative isolate overflow-hidden border-b-2 border-ink">
         <div className="hero-fade pointer-events-none absolute inset-0 -z-10" aria-hidden="true" data-hero-map>
-          <HeroMap cells={heroCells} />
+          <HeroMap cells={heroCells} view={heroView} />
         </div>
         <div className="mx-auto flex min-h-[420px] max-w-[1440px] flex-col items-center justify-center px-4 py-14 text-center md:min-h-[520px]">
-          <div className="hero-intro flex flex-col items-center">
+          <div className="flex flex-col items-center">
             {/* one line even before the web font arrives, so the headline does not jump when it does */}
             <p className="label-mono whitespace-nowrap">Charlotte–Mecklenburg · North Carolina</p>
             <h1 className="mt-4 max-w-4xl font-serif text-5xl leading-[0.95] md:text-8xl">
