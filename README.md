@@ -391,6 +391,8 @@ npx tsc --noEmit                    # after a build: on a fresh clone, Next's ge
 
 **Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the API.
 
+**Stocking-standards notice** (Store map, Highest risk, How it works). USDA's new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by **February 11, 2027**, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). The model was trained on earlier years and does not reflect the rule. The text is `STOCKING_NOTE` in `frontend/lib/site.ts`. Screenshots dated before the change, and the D1-D3 documents, show the earlier date of November 4, 2026.
+
 **Loading and errors.** The API client (`frontend/lib/api.ts`) waits up to 45 s (a cold Modal container is slow), shows "Waking up the scoring service..." after about 5 s, sends at most 1,000 records per `/predict` request, and maps errors to messages: unreachable or timed out, 503 (model not ready), and 422 field by field on the Check form. Every failed load has a Try again button. Screenshots of every page, on desktop and phone, and of each error state are in `docs/site_screenshots/`.
 
 ## Dashboard (Supabase, Streamlit, Modal)

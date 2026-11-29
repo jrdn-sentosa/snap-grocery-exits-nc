@@ -42,7 +42,7 @@ Batch ends (`qa_batch_end`) are ~32% of ended periods through 2021, ~33% of groc
 - **Gap rule (site and D6 report): a gap means the next SNAP grocery is more than 1.00 mile away, rounded to two decimals** (`docs/gap_rule.md`; the unrounded D2 statewide figure 23.3% becomes 23.2%).
 - Not every exit reduces access: in Mecklenburg the median grocery exit had another SNAP grocery ~0.2 mi away. Compute `impact_dist_nearest_other_grocery_mi` at exit for an impact measure (never a predictor).
 - Keep **all** NC SNAP retailers in a separate table: convenience stores are needed for the "convenience-to-grocery ratio" (partial food-swamp) feature even though they are not observations.
-- The data ends Dec 2025; USDA's new stocking standards (compliance by Nov 4, 2026) are not reflected.
+- The data ends Dec 2025; USDA's new stocking standards are not reflected. Compliance is due **Feb 11, 2027** (originally Nov 4, 2026; 90-day extension announced Nov 13, 2026: [USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). The submitted D1-D3 documents keep the earlier date, which was accurate when written.
 
 ## Repository layout
 ```

@@ -5,7 +5,7 @@ import { NoticeBand } from "@/components/site/notice-band";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeta, useModelInfo, useStores } from "@/lib/data";
 import { TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
-import { COVERAGE_NOTE, SUPPORT_NOTE } from "@/lib/site";
+import { COVERAGE_NOTE, STOCKING_NOTE, STOCKING_NOTICE_URL, SUPPORT_NOTE } from "@/lib/site";
 import { TEST as T } from "@/lib/test-results";
 import { VALIDATION as V } from "@/lib/validation";
 import type { PieCounts } from "@/lib/types";
@@ -355,8 +355,11 @@ export function HowItWorks() {
         <H2 id="limits">Limits and fairness</H2>
         <NoticeBand className="mt-6" />
         <p className="mt-3 max-w-3xl text-ink-2">
-          The new USDA stocking rules are in effect now: every SNAP store must carry 7 varieties in each of 4 staple groups (dairy, fruits and vegetables, grains, and protein). The model was trained on years before the rule, so its
-          scores don’t reflect it. Stores that struggle to stock the required variety may be at greater risk than shown.
+          {STOCKING_NOTE} The four groups are dairy, fruits and vegetables, grains, and protein (
+          <a href={STOCKING_NOTICE_URL} className="text-forest underline underline-offset-2">
+            USDA retailer notice, Nov 13, 2026
+          </a>
+          ). The model was trained on years before the rule, so its scores don’t reflect it. Stores that struggle to stock the required variety may be at greater risk than shown.
         </p>
 
         <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">

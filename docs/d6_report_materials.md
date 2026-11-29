@@ -10,7 +10,7 @@ the repository root. "Validation" means 2019-2021 (model fit on 2012-2018); "tes
 | Key point | Source |
 |---|---|
 | Question: using only information available on Jan 1, can we predict which SNAP-authorized NC grocery stores lose authorization within 12 months, more accurately than the historical exit rate for their store type? | [`proposal_d1.md`](proposal_d1.md) section 3 |
-| Context figures (15% of Mecklenburg residents in food deserts; 5.5% of US tracts in 2023; new stocking standards due Nov 4, 2026) with their citations | [`proposal_d1.md`](proposal_d1.md) section 1 and References |
+| Context figures (15% of Mecklenburg residents in food deserts; 5.5% of US tracts in 2023; new stocking standards then due Nov 4, 2026) with their citations. **For the D6 report, use the current compliance date, Feb 11, 2027** (90-day extension announced Nov 13, 2026) | [`proposal_d1.md`](proposal_d1.md) section 1 and References; [USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf) |
 | Users: Charlotte-Mecklenburg Food Policy Council, economic-development staff, food nonprofits; use: a ranked outreach list | [`proposal_d1.md`](proposal_d1.md) section 1 |
 | Outreach capacity behind the metrics: top 50 statewide and top 10 in Mecklenburg per year | [`proposal_d1.md`](proposal_d1.md) section 5 |
 
@@ -152,7 +152,7 @@ Source for the whole table: [`test_results.md`](test_results.md) and [`test_resu
 - Chain size is inferred from store names; spelling variants make chain stores look independent ([`data_note_d2.md`](data_note_d2.md)).
 - Distances are straight lines from the store, not from residents; any nearby small grocery counts ([`gap_rule.md`](gap_rule.md)).
 - Training and later years differ: batch ends were 55% of exits in training, 33% in validation ([`data_note_d2.md`](data_note_d2.md)); batch exits in the test years were 13, 20 and 0 by year ([`test_results.md`](test_results.md)).
-- The 2026 stocking standards took effect after the data ends.
+- USDA's new SNAP stocking standards are not reflected: the data end in December 2025 and compliance is due February 11, 2027, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). D1 gives the earlier date, November 4, 2026, which was correct when written.
 - Subgroup counts are small, and no significance test was made on group differences.
 - Test-period exposure before the run: one record's later history, and Jan-1 feature columns, none used for modelling ([`test_reservation_log.md`](test_reservation_log.md)).
 

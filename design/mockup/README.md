@@ -18,5 +18,8 @@ Theme tokens (from the canvas notes):
 - Fonts: Bagel Fat One (wordmark only), Instrument Serif (headings, italic for emphasis), Inter Tight (body),
   IBM Plex Mono (labels); receipt and shelf tags: Plex Mono + Fraunces numbers. Radius 4px. Rules, not cards.
 
+The mockup's stocking-rule notices ("Effective Nov 4, 2026") are out of date: USDA moved the compliance date to February 11, 2027 on
+November 13, 2026. The live site's wording is in `frontend/lib/site.ts` (`STOCKING_NOTE`).
+
 Everything shown as store names, scores and resident counts in the mockup is SAMPLE DATA.
 Values in [brackets] are placeholders.

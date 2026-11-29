@@ -1,5 +1,8 @@
 STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report
 
+**Note (2026-11-28):** USDA has since moved the stocking-standards compliance date to February 11, 2027, so the Nov 4, 2026 wording in this
+plan is out of date and must be revised if the plan is ever revived.
+
 # Plan: score the Jan 1, 2026 cohort on the website (branch `feature/site-2026-cohort`, not main)
 
 ## Context
