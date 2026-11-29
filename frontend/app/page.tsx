@@ -16,6 +16,7 @@ import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
 import { useSimulator } from "@/lib/simulator";
+import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
@@ -73,6 +74,20 @@ export default function Home() {
       : sim.result?.kind === "add"
         ? { tone: "gained", geometry: sim.result.change.geometry, center: [sim.result.store.lon, sim.result.store.lat] }
         : null;
+  // the coverage layer under the scenario; empty again after Reset, which restores the exported shading
+  const result = sim.result;
+  const tractData = tracts.data;
+  const mostlyOver = meta.data?.coverage.mostly_uncovered_over ?? 0.5;
+  const shifts = useMemo(() => (tractData && result && result.kind !== "failed" ? tractShifts(tractData, result.change, result.kind, mostlyOver) : []), [tractData, result, mostlyOver]);
+  const scenarioKind = result && result.kind !== "failed" ? result.kind : null;
+  const moved = new Map(shifts.map((s) => [s.geoid, s]));
+  const highlighted = (tractData?.features ?? [])
+    .map((f) => {
+      const s = moved.get(f.properties.geoid);
+      return s ? { ...f.properties, uncovered_share: s.after, low_income_uncovered: s.flaggedAfter, changed: true } : { ...f.properties, changed: false };
+    })
+    .filter((p) => p.low_income_uncovered)
+    .sort((a, b) => b.uncovered_share - a.uncovered_share);
   function select(id: string) {
     if (sim.scenario?.kind === "close" && sim.scenario.id !== id) sim.reset(); // the scenario belongs to the store it was run on
     setPicked(id);
@@ -238,6 +253,7 @@ export default function Home() {
                       matchIds={matchIds}
                       onSelect={select}
                       overlay={overlay}
+                      shifts={shifts}
                       onPlace={
                         adding === "map"
                           ? ([lon, lat]) => {
@@ -282,26 +298,25 @@ export default function Home() {
                 </div>
               </figure>
               <div className="mt-3">
-                <ShadeLegend mode={mode} />
+                <ShadeLegend mode={mode} scenario={scenarioKind} changed={shifts.length} />
               </div>
               {mode === "desert" && meta.data && tracts.data && (
                 <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
                   <summary className="min-h-8 cursor-pointer font-medium">
-                    {meta.data.coverage.tracts_highlighted} highlighted tracts, as a list
+                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on Jan 1, 2024)`}
                   </summary>
                   <ul className="mt-2 divide-y divide-rule">
-                    {tracts.data.features
-                      .map((f) => f.properties)
-                      .filter((p) => p.low_income_uncovered)
-                      .sort((a, b) => b.uncovered_share - a.uncovered_share)
-                      .map((p) => (
-                        <li key={p.geoid} className="flex flex-wrap justify-between gap-x-3 py-1.5">
-                          <span>{p.name}</span>
-                          <span className="font-mono tabular-nums">
-                            {Math.round(p.uncovered_share * 100)}% of area beyond 1 mile · {fmtInt(p.snap_households)} SNAP households in tract
-                          </span>
-                        </li>
-                      ))}
+                    {highlighted.map((p) => (
+                      <li key={p.geoid} className="flex flex-wrap justify-between gap-x-3 py-1.5">
+                        <span>
+                          {p.name}
+                          {p.changed && " · changed in this scenario"}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {Math.round(p.uncovered_share * 100)}% of area beyond 1 mile · {fmtInt(p.snap_households)} SNAP households in tract
+                        </span>
+                      </li>
+                    ))}
                   </ul>
                   <p className="mt-2 text-xs text-ink-2">
                     {meta.data.coverage.definition}{" "}
@@ -316,7 +331,7 @@ export default function Home() {
 
             <aside aria-label="Selected store" className="min-w-0">
               {sim.scenario && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
-              {sim.result && <ScenarioPanel result={sim.result} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
+              {sim.result && <ScenarioPanel result={sim.result} shifts={shifts} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
               {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={closeButton(selected)} /> : <ReceiptSkeleton />}
             </aside>
           </div>

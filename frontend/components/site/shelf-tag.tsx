@@ -12,7 +12,7 @@ export function ShelfTag({ row, rank }: { row: Row; rank: number }) {
   const alt = store.alternatives[0];
   const ratio = typical ? pred.probability / typical : null;
   return (
-    <article className="border border-ink bg-paper-light" aria-label={`Rank ${rank}: ${displayName(store.name)}`}>
+    <article className="shelf-tag border border-ink bg-paper-light" aria-label={`Rank ${rank}: ${displayName(store.name)}`}>
       <div className="label-mono flex justify-between bg-forest px-3 py-1.5 text-paper-light">
         <span>SNAP exit risk</span>
         <span>No. {rank}</span>

@@ -20,12 +20,12 @@ export function Header() {
   return (
     <header className="no-print border-b-2 border-ink bg-paper">
       <div className="mx-auto flex max-w-[1440px] items-center gap-6 px-4 py-3 md:px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="Grocery Watch home">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="SNAPshot home">
           <span className="grid size-8 place-items-center rounded-full bg-forest text-paper-light">
             <MapPin className="size-4" aria-hidden />
           </span>
           <span className="leading-none">
-            <span className="block font-wordmark text-xl text-forest">Grocery Watch</span>
+            <span className="block font-wordmark text-xl text-forest">SNAPshot</span>
             <span className="label-mono mt-0.5 hidden text-[0.625rem] text-ink-2 sm:block">Charlotte · Mecklenburg Co., NC</span>
           </span>
         </Link>

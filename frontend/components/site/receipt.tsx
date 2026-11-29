@@ -89,9 +89,9 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
 
   return (
     <div>
-      <article className="relative border border-rule bg-paper-light px-5 pb-8 pt-5 print:border-0" aria-label={`Risk check for ${displayName(store.name)}`}>
+      <article className="print-receipt relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label={`Risk check for ${displayName(store.name)}`}>
         <header className="text-center">
-          <p className="label-mono font-medium">Grocery Watch · Charlotte</p>
+          <p className="label-mono font-medium">SNAPshot · Charlotte</p>
           <p className="label-mono mt-1 text-ink-2">SNAP risk check · Jan 1, 2024</p>
         </header>
         <hr className="my-4 border-dashed border-rule" />

@@ -1,4 +1,4 @@
-# Postman tests for the Grocery Watch API
+# Postman tests for the SNAPshot API
 
 | File | What it is |
 |---|---|
@@ -21,8 +21,8 @@ model's fixed examples. Do not edit the JSON files or save changes back from the
 ## Run in the Postman app
 
 1. **Import** (top left), then drag in both JSON files.
-2. Pick **grocery-watch-api** in the environment selector (top right).
-3. Open the **Grocery Watch API** collection, choose **Run**, then **Run Grocery Watch API**. All tests should pass.
+2. Pick **SNAPshot API** in the environment selector (top right).
+3. Open the **SNAPshot API** collection, choose **Run**, then **Run SNAPshot API**. All tests should pass.
 
 To run one request, open it, press **Send** and look at the **Test Results** tab. The first request can take a while (about 7 s
 or more) while the Modal container starts.

@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Grocery Watch theme (design/mockup/README.md). Light only: the design is a printed-paper look. "Rules, not cards", 4px radius. */
+/* SNAPshot theme (design/mockup/README.md). Light only: the design is a printed-paper look. "Rules, not cards", 4px radius. */
 :root {
   --paper: #f4efe3;
   --paper-light: #fffdf7;
@@ -125,5 +125,43 @@
 @media print {
   .no-print {
     display: none !important;
+  }
+  /* the tags' white-on-color labels ("No. 1", "Leaves a gap") vanish if the printer drops backgrounds */
+  .shelf-tag {
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* A page with a store receipt prints only the receipt: everything that is neither inside it nor one of its containers is hidden,
+     and the containers lose their layout so nothing pushes it onto a second page. Pages without a receipt print as before. */
+  html:has(.print-receipt),
+  body:has(.print-receipt) {
+    background: #fff !important;
+  }
+  body:has(.print-receipt) {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  body:has(.print-receipt) *:not(.print-receipt, .print-receipt *, :has(.print-receipt)) {
+    display: none !important;
+  }
+  body:has(.print-receipt) *:has(.print-receipt) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .print-receipt {
+    width: 100%;
+    max-width: 95mm;
+    margin: 0 auto !important;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

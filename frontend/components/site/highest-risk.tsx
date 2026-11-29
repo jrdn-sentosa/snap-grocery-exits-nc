@@ -60,7 +60,10 @@ export function HighestRisk() {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-10 md:px-5">
-      <p className="label-mono text-forest">Outreach list</p>
+      <p className="label-mono text-forest">
+        {/* the header does not print, so the printed list names the site here */}
+        <span className="hidden normal-case print:inline">SNAPshot · </span>Outreach list
+      </p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="max-w-5xl font-serif text-5xl leading-none md:text-7xl">Stores most likely to stop accepting SNAP</h1>
@@ -73,7 +76,7 @@ export function HighestRisk() {
             <button
               type="button"
               disabled={!ranked.length}
-              onClick={() => downloadText("grocery-watch-outreach-list-2024.csv", outreachCsv(ranked))}
+              onClick={() => downloadText("snapshot-outreach-list-2024.csv", outreachCsv(ranked))}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 hover:bg-paper disabled:opacity-50"
             >
               <Download className="size-4" aria-hidden /> Download CSV

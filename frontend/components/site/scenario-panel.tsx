@@ -7,10 +7,12 @@ import { CalibrationNote } from "@/components/site/calibration-note";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TIER_LABEL, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
 import type { ScenarioResult, ScoreState } from "@/lib/simulator";
+import type { TractShift } from "@/lib/scenario-shares";
 import { COVERAGE_NOTE } from "@/lib/site";
 import type { Meta } from "@/lib/types";
 
 const sqMi = (a: number) => (a > 0 && a < 0.01 ? "under 0.01 sq mi" : `${a.toFixed(2)} sq mi`);
+const share = (v: number) => `${(v * 100).toFixed(1)}%`;
 const households = (n: number) => (n === 0 ? "0" : n < 1 ? "fewer than 1" : `about ${fmtInt(n)}`);
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -24,12 +26,14 @@ function Figure({ label, value }: { label: string; value: string }) {
 
 export function ScenarioPanel({
   result,
+  shifts,
   score,
   typical,
   onReset,
   onRetry,
 }: {
   result: ScenarioResult;
+  shifts: TractShift[];
   score: ScoreState | null;
   typical?: Meta["type_rates"]["by_type"];
   onReset: () => void;
@@ -90,6 +94,23 @@ export function ScenarioPanel({
               {change.tractsMissingCounts > 0 && ` ${change.tractsMissingCounts} tract(s) here have no household counts.`} Our 1-mile measure, not USDA’s official designation.
             </p>
           </>
+        )}
+
+        {shifts.length > 0 && (
+          <details className="mt-2 border border-rule px-3 text-sm">
+            <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Share beyond 1 mile, {shifts.length} tract{shifts.length === 1 ? "" : "s"} changed</summary>
+            <ul className="divide-y divide-rule">
+              {shifts.map((s) => (
+                <li key={s.geoid} className="py-1.5">
+                  <span className="block">{s.name}</span>
+                  <span className="font-mono tabular-nums">
+                    {share(s.before)} → {share(s.after)}
+                  </span>
+                  {s.flaggedBefore !== s.flaggedAfter && <strong className="block">{s.flaggedAfter ? "Now highlighted: low income and mostly beyond 1 mile" : "No longer highlighted"}</strong>}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
 
         {change && <p className="mt-2 text-xs leading-snug text-ink-2">{COVERAGE_NOTE}</p>}

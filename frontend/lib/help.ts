@@ -83,7 +83,7 @@ export const HELP_SECTIONS: HelpSection[] = [
           },
           {
             name: "The Bulb Mobile Market",
-            text: "A nonprofit mobile market that brings fresh produce to neighborhoods; check its Markets page for current stops.",
+            text: "A nonprofit mobile market that brings fresh produce to neighborhoods. Check their current schedule before visiting.",
             links: [{ label: "Market locations", url: "https://www.thebulbgallery.org/marketsites" }],
           },
         ],
@@ -124,8 +124,8 @@ export const HELP_SECTIONS: HelpSection[] = [
         entries: [
           {
             name: "Jamil Niner Student Pantry",
-            text: "Free food and essentials for registered UNC Charlotte students and current employees, at 1224 John Kirk Drive. Students book a shopping appointment online (Tuesdays and Thursdays) or walk in on Wednesdays; bring your ID; one visit a week. The posted fall schedule ends December 2, 2026, so check current hours.",
-            links: [{ label: "Appointments, hours and questions", url: "https://ninerpantry.charlotte.edu/shopping-appointments-and-faqs" }],
+            text: "Free food and essentials for registered UNC Charlotte students and current employees, at 1224 John Kirk Drive. See its appointments page for how to visit and current hours.",
+            links: [{ label: "Shopping appointments and hours", url: "https://ninerpantry.charlotte.edu/shopping-appointments-and-faqs" }],
             phone: { label: "704-687-7304", tel: "+17046877304" },
           },
         ],

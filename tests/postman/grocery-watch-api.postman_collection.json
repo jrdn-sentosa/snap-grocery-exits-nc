@@ -1,7 +1,7 @@
 {
   "info": {
     "_postman_id": "30a8877e-3d64-4d01-88ca-13470440d3cf",
-    "name": "Grocery Watch API",
+    "name": "SNAPshot API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "58295424",
     "_collection_link": "https://go.postman.co/collection/58295424-30a8877e-3d64-4d01-88ca-13470440d3cf?source=collection_link",

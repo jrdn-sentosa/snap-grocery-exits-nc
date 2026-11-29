@@ -37,6 +37,8 @@ export interface Change {
   noCarHouseholds: number;
   /** tracts touched whose household counts are missing, so they add nothing to the estimates */
   tractsMissingCounts: number;
+  /** the share of each touched tract's area that changes (0-1); only tracts the changed ground overlaps */
+  tracts: { geoid: string; share: number }[];
   /** wound for d3-geo (clockwise outer rings); null when nothing changes */
   geometry: GeoJSON.MultiPolygon | null;
 }
@@ -74,7 +76,7 @@ export function coverageChange(center: LonLat, cov: Coverage, tracts: TractsFile
   const others = groceryPoints(cov, excludeId).filter((p) => miles(center, p) < 2 * r + 0.01);
   if (others.length) rest = difference(featureCollection([rest, ...others.map((p) => mileCircle(p, r))])) as Poly | null;
 
-  const out: Change = { areaSqMi: 0, snapHouseholds: 0, noCarHouseholds: 0, tractsMissingCounts: 0, geometry: null };
+  const out: Change = { areaSqMi: 0, snapHouseholds: 0, noCarHouseholds: 0, tractsMissingCounts: 0, tracts: [], geometry: null };
   if (!rest) return out;
   const [ax0, ay0, ax1, ay1] = bounds(rest.geometry);
   const pieces: GeoJSON.Position[][][] = [];
@@ -93,6 +95,7 @@ export function coverageChange(center: LonLat, cov: Coverage, tracts: TractsFile
     if (snap == null || car == null) out.tractsMissingCounts++;
     out.snapHouseholds += share * (snap ?? 0);
     out.noCarHouseholds += share * (car ?? 0);
+    out.tracts.push({ geoid: f.properties.geoid, share });
     sqm += a;
     const polys = piece.geometry.type === "Polygon" ? [piece.geometry.coordinates] : piece.geometry.coordinates;
     pieces.push(...polys.map(windForD3));

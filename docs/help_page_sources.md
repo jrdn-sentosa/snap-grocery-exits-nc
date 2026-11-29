@@ -49,15 +49,15 @@ The same notice as a PDF on `www.usda.gov` refused automated access, so the bull
 ## Where official pages disagree or are thin
 
 1. **Niner Pantry hours.** The hours list gives Wednesday walk-ins as 11 to 3:30 and also walk-ins Tuesday and Thursday 4 to 4:45; the
-   FAQ gives 11 to 3 and says students may not walk in on Tuesday or Thursday. The page states only appointments Tuesday and Thursday and
-   walk-ins Wednesday, and links to the current hours.
+   FAQ gives 11 to 3 and says students may not walk in on Tuesday or Thursday. The listing is therefore kept general: who it serves,
+   the address, and a link to the appointments page for how to visit and current hours.
 2. **Double Bucks at farm stands.** The Council's page gives a $20 limit and, lower down, a farm-stand discount "up to $50". The page
    states only the farmers-market limit of $20, which the county page also gives.
 3. **WIC market dates.** The county page gives May to September for the $30 card and also mentions weekly tokens "through October 30";
    the Council says the 2026 season ended September 30. Either way it is over; the page says "the 2026 season has ended".
 4. **The Bulb Mobile Market.** Its own pages show little text to a script. The embedded market calendar is titled "2025 Bulb Market
    Schedule"; it was last modified May 12, 2026 and has weekly events with no end date. The county's page lists the market as open year
-   round, Monday to Saturday (undated). Worth opening in a browser before publishing.
+   round, Monday to Saturday (undated). The listing says "Check their current schedule before visiting."
 5. **Link test.** Every address answered HTTP 200 to a script, except as follows: the four `charlottefoodpolicy.com` addresses. They were read successfully (HTTP 200) earlier that day and answered 403 on the
    final run after repeated requests, which looks like a limit on automated requests. Open them in a browser before publishing.
 

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { displayName } from "@/lib/format";
 import { classify, type ShadeMode } from "@/lib/shading";
 import type { Row } from "@/lib/derived";
+import type { TractShift } from "@/lib/scenario-shares";
 import type { LonLat, Tier, TractsFile } from "@/lib/types";
 
 /** What a simulator scenario draws on the map. */
@@ -44,11 +45,13 @@ interface Props {
   decorative?: boolean;
   className?: string;
   overlay?: Overlay | null;
+  /** tracts a scenario changes; applied to the food-desert layer only */
+  shifts?: TractShift[];
   /** when set, the next click on the map picks a spot instead of selecting a store */
   onPlace?: (at: LonLat) => void;
 }
 
-export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, decorative, className, overlay, onPlace }: Props) {
+export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, decorative, className, overlay, shifts, onPlace }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
@@ -56,17 +59,15 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
 
   const projection = useMemo(() => geoMercator().fitExtent([[12, 12], [W - 12, H - 12]], tracts as never), [tracts]);
   const pathGen = useMemo(() => geoPath(projection), [projection]);
-  const paths = useMemo(
-    () =>
-      tracts.features.map((f) => ({
-        id: f.properties.geoid,
-        d: pathGen(f as never) ?? "",
-        cls: classify(f.properties, mode),
-        name: f.properties.name,
-        flagged: mode === "desert" && f.properties.low_income_uncovered,
-      })),
-    [tracts, pathGen, mode],
-  );
+  const shapes = useMemo(() => tracts.features.map((f) => ({ props: f.properties, d: pathGen(f as never) ?? "" })), [tracts, pathGen]);
+  const paths = useMemo(() => {
+    const moved = new Map(mode === "desert" ? shifts?.map((s) => [s.geoid, s]) : []);
+    return shapes.map(({ props, d }) => {
+      const s = moved.get(props.geoid);
+      const p = s ? { ...props, uncovered_share: s.after, low_income_uncovered: s.flaggedAfter } : props;
+      return { id: p.geoid, d, cls: classify(p, mode), name: p.name, share: mode === "desert" ? p.uncovered_share : undefined, flagged: mode === "desert" && p.low_income_uncovered };
+    });
+  }, [shapes, mode, shifts]);
   const pts = useMemo(
     () =>
       rows
@@ -171,7 +172,7 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
         </defs>
         <g transform={tf}>
           {paths.map((p) => (
-            <path key={p.id} d={p.d} fill={p.cls.kind === "low_data" ? (decorative ? "#ebe4d2" : `url(#${hatchId})`) : p.cls.color} stroke="#fffdf7" strokeWidth={0.8 / t.k} vectorEffect="non-scaling-stroke">
+            <path key={p.id} d={p.d} fill={p.cls.kind === "low_data" ? (decorative ? "#ebe4d2" : `url(#${hatchId})`) : p.cls.color} stroke="#fffdf7" strokeWidth={0.8 / t.k} vectorEffect="non-scaling-stroke" data-geoid={decorative ? undefined : p.id} data-share={decorative ? undefined : p.share}>
               {!decorative && <title>{`${p.name}: ${p.cls.label}`}</title>}
             </path>
           ))}
