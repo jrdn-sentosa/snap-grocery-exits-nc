@@ -60,7 +60,7 @@ model cannot be evaluated on validation; it was evaluated once, on the 2022-2024
 ## Repository structure
 
 ```
-app/        Streamlit dashboard (streamlit_app.py) and Modal deployment (modal_app.py)
+app/        prediction API (api.py, modal_api.py, verify_api.py) and Streamlit dashboard (streamlit_app.py, modal_app.py)
 models/     pipeline.joblib and metadata.json: the final fitted Pipeline (gitignored; built by src/model/09_final_refit.py)
 data/       sources.yaml: every raw file with its download URL and SHA-256 checksum
   raw/        downloaded source files (gitignored; fetched by src/prep/download_raw.py)
@@ -68,12 +68,15 @@ data/       sources.yaml: every raw file with its download URL and SHA-256 check
   processed/  store-year train/validation and test files (gitignored; rebuilt)
   reference/  successor_overrides.csv, the committed decision list of non-successor pairs
 docs/       cleaning log, data dictionary, label-rule revisions, batch/gap/feature-association
-            reports, plot interpretations, project proposal, test-reservation log
-figures/    EDA plots (PNG); figures/data/ holds the CSV behind each plot
-src/prep/   pipeline scripts 00-06 in run order (00_download_acs ... 06_load_supabase),
+            reports, plot interpretations, project proposal, model spec, test plan, test results and
+            saved test predictions, test-reservation log
+figures/    EDA and model plots (PNG); figures/data/ holds the CSV behind the EDA plots; figures/test/ the test figures
+design/     static mock-up of the website (mockup/)
+src/prep/   download_raw.py and pipeline scripts 00-06 in run order (00_download_acs ... 06_load_supabase),
             plus shared modules; reference/release_dates.csv has the ACS release dates
 src/eda/    plots and report scripts, and lookup.py (censors the test period)
-src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 03-09 follow-up analyses and the final refit, plus shared modules:
+src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 03-09 follow-up analyses and the final refit;
+            12 the one-time test evaluation; 13 its figures (there are no 10 or 11); plus shared modules:
               store_prep.py  StoreFeaturePrep, the input-preparation transformer (first step of the saved Pipeline; must be importable to unpickle it)
               explain.py     exact per-feature contributions and top reasons for the trees model
               impact.py      Jan-1 access-impact score (percentile ranks against a fixed reference)
@@ -101,7 +104,7 @@ and verifies the SHA-256 of every file. It exits non-zero on any mismatch and ne
 
 | Dataset | File(s) in `data/raw/` | Source | Access |
 |---|---|---|---|
-| Historical SNAP Retailer Locator data, 2005-2025 | `Historical SNAP Retailer Locator Data 2005-2025.csv` | USDA FNS, [SNAP Retailer Locator data](https://www.fns.usda.gov/snap/retailer-locator/data) | Script (zip from FNS's content-delivery host; the landing page itself returns HTTP 403 to scripts) |
+| Historical SNAP Retailer Locator data, 2005-2025 | `Historical SNAP Retailer Locator Data 2005-2025.csv` | USDA FNS, [SNAP Retailer Locator data](https://www.fns.usda.gov/snap/retailer-locator/data) | Script (zip from FNS's content-delivery host). Official hosts are unreliable for scripts (the landing page has refused them; the zip host answered HTTP 503 on 2026-11-28); the Release fallback covers this |
 | Food Access Research Atlas 2010 (data + documentation) | `FoodAccessResearchAtlasData2010.xlsx`, `FoodAccessResearchAtlasDocumentation2010.pdf` | USDA ERS, [Food Access Research Atlas downloads](https://www.ers.usda.gov/data-products/food-access-research-atlas/download-the-data) | Script (zip) |
 | Food Access Research Atlas 2015 (data + documentation) | `FoodAccessResearchAtlasData2015.xlsx`, `FoodAccessResearchAtlasDocumentation2015.pdf` | same page | Script (zip) |
 | Large Retailer Access Map (LRAM) 2019, formerly the Food Access Research Atlas | `FoodAccessResearchAtlasData2019.xlsx` | same page | Script |
@@ -154,8 +157,27 @@ run `uv run python src/prep/download_raw.py --fallback-zip path\to\raw-data-v2.z
 
 ## Reproduce
 
-Requires [uv](https://docs.astral.sh/uv/). Every step is a script that reads raw files and writes to `data/interim/`,
-`data/processed/` or `docs/`.
+Requires [uv](https://docs.astral.sh/uv/); the website and Newman also need [Node.js](https://nodejs.org/) 20 or later. Every step is a
+script that reads raw files and writes to `data/interim/`, `data/processed/`, `docs/` or `figures/`.
+
+> **A free [Census API key](https://api.census.gov/data/key_signup.html) is needed for most of the pipeline.** Copy `.env.example` to
+> `.env` and set `CENSUS_API_KEY`.
+>
+> - **Runs without a key:** step 1; in step 3, `01`-`04` and `05b`; the step 4 reports except `feature_associations.py` and `plots.py`;
+>   `lookup.py`; `build_postman.py --check`; the [Postman / Newman tests](tests/postman/README.md) against the deployed API; the website's
+>   install, lint and build; and five of the six [test figures](#test-evaluation-one-time).
+> - **Needs the key:** step 2 and everything built on it: `05`, `05c`, `05d`, the two reports above, all model steps (5 and 6), the model
+>   bundle and so the local API and its verifier, the website data export and its check, and the Supabase load. Without the key, step 2
+>   says `CENSUS_API_KEY is not set`; later steps stop with a Python error about a missing file such as `data/raw/acs/manifest.json`.
+>
+> Checked on a fresh clone: [`docs/reproducibility_audit.md`](docs/reproducibility_audit.md).
+
+> **Warning: these steps overwrite committed files.** Reports, figures and specs are rewritten in place. In particular `01_load.py` starts
+> [`docs/cleaning_log.md`](docs/cleaning_log.md) afresh, so stopping before the last prep step leaves it shorter than the committed
+> copy; `09_final_refit.py` rewrites the model spec and examples; `app/verify_api.py` rewrites the API verification report;
+> `01_export_site_data.py` rewrites the website's data; `13_test_figures.py` rewrites `figures/test/`; the Newman command rewrites the
+> saved report in `docs/postman/`. Check `git status` afterwards. To restore the committed copies (this discards
+> your own edits in those folders too): `git checkout -- docs figures frontend/public/data`.
 
 ```bash
 uv sync
@@ -167,7 +189,7 @@ uv run python src/prep/download_raw.py
 uv run python src/prep/00_download_acs.py
 
 # 3. prepare the data
-uv run python src/prep/01_load.py       # SNAP CSV -> NC; RUCA tract tables
+uv run python src/prep/01_load.py       # SNAP CSV -> NC; RUCA tract tables (overwrites docs/cleaning_log.md)
 uv run python src/prep/02_clean.py      # cleaning rules, all NC retailers
 uv run python src/prep/03_spells.py     # authorization periods -> spells, ownership changes (reads data/reference/successor_overrides.csv)
 uv run python src/prep/04_panel.py      # store-years, tracts, labels, train/validation vs test split
@@ -203,7 +225,7 @@ uv run python src/model/05_calibration.py        # calibration diagnosis of the 
 uv run python src/model/06_risk_tiers.py         # low/medium/high tier cutoffs from training base-rate multiples (docs/risk_tiers.json)
 uv run python src/model/07_explanations.py       # exact per-feature contributions and top-3 reasons, with consistency checks
 uv run python src/model/08_impact_score.py       # Jan-1 access-impact score and risk x impact ranking (docs/impact_reference.json)
-uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/pipeline.joblib + models/metadata.json, spec and examples
+uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/pipeline.joblib + models/metadata.json; overwrites spec and examples
 ```
 
 `models/` is gitignored and rebuilt deterministically by `09_final_refit.py` (fixed settings, `random_state` 2026), which also rewrites
@@ -211,11 +233,41 @@ uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/
 model's predictions and that a fresh process loads the bundle and passes the self-check.
 
 The test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
-never loaded to Supabase. The only outcome statistics computed from it are the single D6 evaluation (`src/model/12_test_evaluation.py`). The prep scripts 05, 05c and 05d also compute
+never loaded to Supabase. The only outcome statistics computed from it are the single D6 evaluation (`src/model/12_test_evaluation.py`)
+and figures drawn from that run's saved predictions (`13_test_figures.py`), with no re-scoring. The prep scripts 05, 05c and 05d also compute
 feature and context columns for the test rows, using only information available on January 1 of each year; no feature code reads a
 label, end date or outcome column (05 carries the panel's label columns through to the file without examining them). The one direct read
 of the test file for modeling is `year` and `median_hh_income`, used by `09_final_refit.py` to build the income references for the
 2012-2024 cohorts, logged in [`docs/test_reservation_log.md`](docs/test_reservation_log.md). The test years were evaluated once (2026-11-28), after all modeling choices were fixed; the script refuses to run again.
+
+`batch_end_profile.py` (step 4) also writes `docs/batch_end_handcheck.csv`, a sample of 20 batch-end stores for checking by hand, if the
+file is missing. It is generated locally and not kept in git.
+
+### Test evaluation (one time)
+
+`src/model/12_test_evaluation.py` was run **once**, on 2026-11-28, and is not part of the steps above. **It cannot be repeated from a
+clone**, and should not be:
+
+- it refuses to start while [`docs/test_results.md`](docs/test_results.md) exists;
+- it checks the SHA-256 of the original model and data files, and a rebuilt `models/pipeline.joblib` records a new creation time, so its
+  hash differs even though the settings and seed are the same;
+- the test years are no longer unseen, so a second run would not be a clean test.
+
+The record of that run is [`docs/test_results.md`](docs/test_results.md), [`docs/test_results.csv`](docs/test_results.csv) and the
+**saved predictions of that single logged run**, [`docs/test_predictions.parquet`](docs/test_predictions.parquet)
+([description](docs/test_predictions.md); SHA-256
+`5b8e46d3d516a9e8ea218b306a42961e5621be1e97e70e6644f0289637f8ed87`).
+With them, and without a key or a model, you can check the published counts, PR-AUC and Brier scores and redraw the figures. Nothing is
+scored again:
+
+```bash
+cp docs/test_predictions.parquet data/processed/    # PowerShell: copy docs\test_predictions.parquet data\processed\
+uv run python src/model/13_test_figures.py          # overwrites figures/test/
+```
+
+The script checks the predictions against the published results, then writes five figures and their CSVs. The sixth,
+`validation_vs_test_prauc`, also counts rows in `data/processed/val_predictions.parquet`, which `01_evaluate.py` builds (Census key);
+without it the script stops there with `FileNotFoundError`, and the committed copy of that figure is left as it is.
 
 ## Prediction API
 
@@ -257,9 +309,13 @@ uv run --group api fastapi dev app/api.py
 #    on Windows, set PYTHONUTF8=1 if modal deploy shows a cp932 encoding error
 uv run python -m modal deploy app/modal_api.py
 
-# 4. verify local and deployed against the fixed examples (writes docs/api_verification.md)
+# 4. verify local and deployed against the fixed examples (needs the bundle from step 1; OVERWRITES docs/api_verification.md)
 uv run --group api python app/verify_api.py --deployed-url <url>   # or set API_URL in .env
 ```
+
+**Warning:** the verifier always tests a local server too. Without `models/pipeline.joblib` it reports FAIL, exits 1 and still
+overwrites the committed PASS report (`git checkout -- docs/api_verification.md` restores it). To check only the deployed API, use
+[Newman](tests/postman/README.md).
 
 The verifier starts a local server itself; pass `--local-url http://127.0.0.1:8000` to use one that is already running. It checks
 both servers:
@@ -302,20 +358,24 @@ Caveats: distances are straight lines; households are assumed evenly spread with
 
 ```powershell
 uv run python src/site/00_download_county_income.py   # once; needs CENSUS_API_KEY in .env
-uv run python src/site/01_export_site_data.py    # writes frontend/public/data/; reads the 2024 test rows with a column whitelist (no labels, no end dates)
+uv run python src/site/01_export_site_data.py    # overwrites frontend/public/data/; reads the 2024 test rows with a column whitelist (no labels, no end dates)
 uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, unexpected date, record the API would reject, or coverage figure it cannot reproduce
 ```
 
 Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The 2024 feature columns that were read are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
 
-**Run locally** (Node 20+; needs the API's CORS to allow `http://localhost:3000`, which it does):
+**Run locally** (Node 20+; needs the API's CORS to allow `http://localhost:3000`, which it does). The site builds from the committed
+data export, so no data download, Census key or model is needed.
 
-```powershell
+```bash
 cd frontend
 npm install
-copy .env.example .env.local       # NEXT_PUBLIC_API_URL: the Modal API base URL (no trailing slash); the default is the production API
+cp .env.example .env.local          # PowerShell: copy .env.example .env.local
+                                    # NEXT_PUBLIC_API_URL: the Modal API base URL (no trailing slash); the default is the production API
 npm run dev                         # http://localhost:3000
-npm run lint ; npx tsc --noEmit ; npm run build
+npm run lint
+npm run build
+npx tsc --noEmit                    # after a build: on a fresh clone, Next's generated types do not exist yet
 ```
 
 **Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the API.

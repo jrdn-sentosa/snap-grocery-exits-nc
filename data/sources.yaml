@@ -23,7 +23,7 @@ datasets:
     access: scripted
     citation: "U.S. Department of Agriculture, Food and Nutrition Service. SNAP Retailer Locator historical data, 2005-2025 (current to 31 December 2025). https://www.fns.usda.gov/snap/retailer-locator/data"
     used_by: "01_load.py -> everything"
-    note: "The landing page on www.fns.usda.gov answers scripted requests with HTTP 403, but the zip is served from FNS's content-delivery host (url above) and downloads normally. FNS may replace the file when it publishes a new rolling window; a changed SHA-256 then sends the downloader to the data-v1 release asset, which holds the file used for the reported results."
+    note: "Official hosts are unreliable for scripts: the landing page on www.fns.usda.gov has refused scripted requests, and the content-delivery host (url above) that serves the zip answered HTTP 503 on 2026-11-28. FNS may replace the file when it publishes a new rolling window; a failed download or a changed SHA-256 sends the downloader to the data-v2 release asset, which holds the file used for the reported results."
     manual_instructions: "If the url stops working: open the landing page in a browser, download 'Historical SNAP Retailer Locator Data (.zip)', unzip the CSV into data/raw/, then run download_raw.py --check."
     files:
       - local: "Historical SNAP Retailer Locator Data 2005-2025.csv"

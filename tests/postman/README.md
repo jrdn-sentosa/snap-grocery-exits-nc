@@ -29,6 +29,9 @@ or more) while the Modal container starts.
 
 ## Run with Newman
 
+**Warning:** the command with the report options overwrites the committed report in `docs/postman/`
+(`git checkout -- docs/postman` restores it).
+
 Needs Node.js. From the repository root:
 
 ```bash

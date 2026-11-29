@@ -12,7 +12,7 @@ For every file listed in data/sources.yaml:
   3. Every file is then verified again. Any missing or mismatched file ends the run with a non-zero exit
      and a message saying what to do.
 
-Files with `url: null` (the SNAP file, which FNS blocks for scripts, and the manual QOL export) can only
+Files with `url: null` (the manual downloads: the QOL export and the BLS county files) can only
 come from the Release fallback or be placed in data/raw/ by hand following `manual_instructions`.
 
 Other options: --only ID[,ID]  restrict to datasets;  --dest DIR  use another directory than data/raw;

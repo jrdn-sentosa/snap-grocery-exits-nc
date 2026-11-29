@@ -2,7 +2,18 @@
 
 A fresh clone of the public repository (commit `f1e5afa`) into an empty temporary folder, following [`README.md`](../README.md) from the
 top without credentials: no `.env`, no Census key, no Supabase or Modal access, Git's credential helper switched off. Windows 11, Git
-Bash, uv 0.6.14, Node 20.19.3. No code was changed; the fixes below are **proposals awaiting approval**.
+Bash, uv 0.6.14, Node 20.19.3. The audit changed no code.
+
+**Status (2026-11-28, after approval): the fixes below were applied** to documentation, one manifest note and one docstring; no code
+logic changed. The findings and the table of runs describe commit `f1e5afa`, before the fixes. Outcomes that differ from the proposal:
+
+- **Fix 2:** the saved test predictions were published as [`test_predictions.parquet`](test_predictions.parquet)
+  ([description and SHA-256](test_predictions.md)). Checked in a fresh clone with only that file: `13_test_figures.py` regenerated five of
+  the six figures and their CSVs with no difference in `git status`; the sixth needs `val_predictions.parquet`, which is not published.
+- **Fix 12:** documented as generated locally; not committed (it was removed from git on 2026-11-02, commit `6b84062`).
+- **Fix 17:** `proposal_d1.md` is unchanged. The [Rural Health Information Hub](https://www.ruralhealthinfo.org/resources/28150) lists the
+  article (American Journal of Public Health 116) with the **same DOI**, but doi.org still does not resolve it. It looks unregistered
+  rather than mistyped. Check the journal's page before reusing it.
 
 **Limit of this audit:** it is not a clean machine. Python, Node, uv and their package caches were already installed.
 
@@ -50,7 +61,7 @@ is committed. 50 distinct external URLs, four did not answer:
 | `https://www.usda.gov/.../2026/05/07/usda-requires-snap-authorized-retailers-carry-more-real-food` | `docs/proposal_d1.md` | 403 to a script; check in a browser |
 | `https://placeholder.invalid` | README | Intentional placeholder, not a link |
 
-## Findings and proposed fixes (for approval)
+## Findings and fixes
 
 Ordered by how much they would trip up a reader. "Doc" fixes touch only Markdown or comments; where the underlying cause is in code, only
 the documentation change is proposed.

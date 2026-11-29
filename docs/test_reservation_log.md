@@ -69,3 +69,7 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
 - **What was read:** `src/model/13_test_figures.py` reads `data/processed/test_predictions.parquet` (written by the single run) to draw `figures/test/`. No model is
   loaded and nothing is scored or re-fitted; the script first checks that the counts, PR-AUC and Brier scores equal `docs/test_results.csv`.
 - **Use:** report figures only.
+
+### 2026-11-28: saved test predictions published (after the evaluation)
+- **What was done:** `data/processed/test_predictions.parquet` (written by the single run) was copied unchanged to `docs/test_predictions.parquet` (SHA-256 `5b8e46d3d516a9e8ea218b306a42961e5621be1e97e70e6644f0289637f8ed87`) and published in the public repository. `13_test_figures.py` was run on it in a fresh clone to confirm that others can regenerate the figures. Nothing was scored, fitted or chosen.
+- **Use:** checking the reported results. The earlier "local only" note applies to the time of the run; `data/processed/store_year_test.parquet` itself stays local.

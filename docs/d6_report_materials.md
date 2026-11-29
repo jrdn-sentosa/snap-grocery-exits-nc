@@ -20,6 +20,8 @@ the repository root. "Validation" means 2019-2021 (model fit on 2012-2018); "tes
 - A store that stops accepting SNAP is a lost place to use benefits, whether or not it physically closes.
 - The aim is early warning for support, not a judgment about any store or owner.
 - Check the news citations in the proposal still resolve before reusing them ([`reproducibility_audit.md`](reproducibility_audit.md), links).
+- The Wiese et al. (2026) DOI, `10.2105/AJPH.2026.308495`, did not resolve at doi.org on 2026-11-28, although the Rural Health
+  Information Hub lists the same DOI. Check the journal's page before citing it.
 
 ## 2. Data
 
