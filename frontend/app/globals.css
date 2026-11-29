@@ -122,6 +122,22 @@
   text-transform: uppercase;
 }
 
+/* the decorative tract cells behind the home headline: still, apart from a few cells that ease into a soft hue and back */
+.hero-cell {
+  fill: var(--paper);
+  stroke: var(--paper-rule);
+  stroke-width: 1.25px;
+  transition: fill 2.5s ease-in-out;
+}
+.hero-lit {
+  fill: var(--hero-hue);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cell {
+    transition: none;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

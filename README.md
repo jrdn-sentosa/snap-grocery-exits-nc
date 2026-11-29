@@ -363,6 +363,8 @@ Five pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest
 
 The site was earlier called Grocery Watch; screenshots `01`-`23`, the Postman screenshots and the design mockup still show that name.
 
+**Home hero.** The backdrop behind the headline is decoration only: the census tract cells, still, with two to four of them easing into a soft hue and back every few seconds (a CSS transition on one timer, stopped off screen and in hidden tabs; a still frame for people who prefer reduced motion). It is hidden from assistive technology. The interactive map follows it.
+
 **Printing.** "Print receipt" prints only the store receipt, on one page; "Print outreach list" on Highest risk prints the list.
 
 **Food-desert layer** ("Shade by: Food desert" on the Store map). For each Mecklenburg census tract, the share of its area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024. Tracts that are low income and more than half beyond 1 mile are outlined, dotted and listed as text (10 of 305). Low income is our adaptation of the test in USDA ERS's [Food Access Research Atlas](https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/): poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022; USDA uses family income against the state or metro median). **Our 1-mile measure, not USDA's official designation.**

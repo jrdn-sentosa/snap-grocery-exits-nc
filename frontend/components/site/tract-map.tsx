@@ -41,8 +41,6 @@ interface Props {
   /** record ids that match the current search; others are dimmed. undefined = no filter */
   matchIds?: Set<string>;
   onSelect?: (id: string) => void;
-  /** hero: a decorative, non-interactive backdrop cropped to fill its box */
-  decorative?: boolean;
   className?: string;
   overlay?: Overlay | null;
   /** tracts a scenario changes; applied to the food-desert layer only */
@@ -51,7 +49,7 @@ interface Props {
   onPlace?: (at: LonLat) => void;
 }
 
-export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, decorative, className, overlay, shifts, onPlace }: Props) {
+export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, className, overlay, shifts, onPlace }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
@@ -94,7 +92,7 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
   const marker = overlay ? projection(overlay.center) : null;
 
   useEffect(() => {
-    if (decorative || !svgRef.current) return;
+    if (!svgRef.current) return;
     const svg = select(svgRef.current);
     const z = d3zoom<SVGSVGElement, unknown>()
       .scaleExtent([1, 14])
@@ -106,7 +104,7 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     return () => {
       svg.on(".zoom", null);
     };
-  }, [decorative]);
+  }, []);
 
   const zoomBy = useCallback((f: number) => {
     if (svgRef.current && zoomRef.current) select(svgRef.current).call(zoomRef.current.scaleBy, f);
@@ -152,12 +150,11 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio={decorative ? "xMidYMid slice" : "xMidYMid meet"}
-        className={`h-full w-full ${decorative ? "" : onPlace ? "cursor-crosshair touch-none" : "cursor-grab touch-none active:cursor-grabbing"}`}
+        preserveAspectRatio="xMidYMid meet"
+        className={`h-full w-full touch-none ${onPlace ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
         onClick={onPlace ? place : undefined}
-        role={decorative ? "presentation" : "img"}
-        aria-hidden={decorative || undefined}
-        aria-label={decorative ? undefined : "Map of Mecklenburg County census tracts with SNAP grocery stores. Use the store list for keyboard access."}
+        role="img"
+        aria-label="Map of Mecklenburg County census tracts with SNAP grocery stores. Use the store list for keyboard access."
       >
         <defs>
           {/* "not enough data" tracts: a light hatch, so they read as unknown rather than as a low value */}
@@ -172,54 +169,56 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
         </defs>
         <g transform={tf}>
           {paths.map((p) => (
-            <path key={p.id} d={p.d} fill={p.cls.kind === "low_data" ? (decorative ? "#ebe4d2" : `url(#${hatchId})`) : p.cls.color} stroke="#fffdf7" strokeWidth={0.8 / t.k} vectorEffect="non-scaling-stroke" data-geoid={decorative ? undefined : p.id} data-share={decorative ? undefined : p.share}>
-              {!decorative && <title>{`${p.name}: ${p.cls.label}`}</title>}
+            <path key={p.id} d={p.d} fill={p.cls.kind === "low_data" ? `url(#${hatchId})` : p.cls.color} stroke="#fffdf7" strokeWidth={0.8 / t.k} vectorEffect="non-scaling-stroke" data-geoid={p.id} data-share={p.share}>
+              <title>{`${p.name}: ${p.cls.label}`}</title>
             </path>
           ))}
-          {!decorative &&
-            paths
-              .filter((p) => p.flagged)
-              .map((p) => (
-                <path key={`flag-${p.id}`} d={p.d} fill={`url(#${hatchId}-flag)`} stroke="#1c2b22" strokeWidth={2.5} vectorEffect="non-scaling-stroke" data-flagged-tract={p.id}>
-                  <title>{`${p.name}: ${p.cls.label}`}</title>
-                </path>
-              ))}
-          {!decorative && overlay && changedPath && (
-            <path d={changedPath} fill={TONE[overlay.tone].fill} fillOpacity={0.55} stroke={TONE[overlay.tone].stroke} strokeWidth={0.75} vectorEffect="non-scaling-stroke" data-change={overlay.tone} />
+          {paths
+            .filter((p) => p.flagged)
+            .map((p) => (
+              <path key={`flag-${p.id}`} d={p.d} fill={`url(#${hatchId}-flag)`} stroke="#1c2b22" strokeWidth={2.5} vectorEffect="non-scaling-stroke" data-flagged-tract={p.id}>
+                <title>{`${p.name}: ${p.cls.label}`}</title>
+              </path>
+            ))}
+          {/* the changed ground is outlined (a light halo under a colored line), so the new tract shading shows through it */}
+          {overlay && changedPath && (
+            <>
+              <path d={changedPath} fill="none" stroke="#fffdf7" strokeWidth={5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <path d={changedPath} fill={TONE[overlay.tone].fill} fillOpacity={0.08} stroke={TONE[overlay.tone].stroke} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-change={overlay.tone} />
+            </>
           )}
-          {!decorative && ring && <path d={ring} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" data-ring />}
-          {!decorative &&
-            pts.map(({ r, x, y }) => {
-              const d = DOT[r.pred?.tier ?? "none"];
-              const dim = matchIds && !matchIds.has(r.store.record_id);
-              const isSel = r.store.record_id === selectedId;
-              return (
-                <g key={r.store.record_id} opacity={dim ? 0.25 : 1}>
-                <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => pick(r.store.record_id)} className="cursor-pointer" aria-hidden />
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={(isSel ? d.r + 2 : d.r) / Math.sqrt(t.k)}
-                  fill={d.fill}
-                  stroke={isSel ? "#1c2b22" : d.stroke}
-                  strokeWidth={(isSel ? 2.5 : 1.5) / Math.sqrt(t.k)}
-                  strokeDasharray={r.pred ? undefined : "2 2"}
-                  className="cursor-pointer"
-                  onClick={() => pick(r.store.record_id)}
-                  aria-hidden
-                />
-                {r.store.record_id === overlay?.closedId && (
-                  <path d={`M ${x - 11 / Math.sqrt(t.k)} ${y - 11 / Math.sqrt(t.k)} l ${22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)} m 0 ${-22 / Math.sqrt(t.k)} l ${-22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)}`} stroke="#1c2b22" strokeWidth={4 / Math.sqrt(t.k)} data-closed />
-                )}
-                </g>
-              );
-            })}
-          {!decorative && overlay?.tone === "gained" && marker && (
+          {ring && <path d={ring} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" data-ring />}
+          {pts.map(({ r, x, y }) => {
+            const d = DOT[r.pred?.tier ?? "none"];
+            const dim = matchIds && !matchIds.has(r.store.record_id);
+            const isSel = r.store.record_id === selectedId;
+            return (
+              <g key={r.store.record_id} opacity={dim ? 0.25 : 1}>
+              <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => pick(r.store.record_id)} className="cursor-pointer" aria-hidden />
+              <circle
+                cx={x}
+                cy={y}
+                r={(isSel ? d.r + 2 : d.r) / Math.sqrt(t.k)}
+                fill={d.fill}
+                stroke={isSel ? "#1c2b22" : d.stroke}
+                strokeWidth={(isSel ? 2.5 : 1.5) / Math.sqrt(t.k)}
+                strokeDasharray={r.pred ? undefined : "2 2"}
+                className="cursor-pointer"
+                onClick={() => pick(r.store.record_id)}
+                aria-hidden
+              />
+              {r.store.record_id === overlay?.closedId && (
+                <path d={`M ${x - 11 / Math.sqrt(t.k)} ${y - 11 / Math.sqrt(t.k)} l ${22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)} m 0 ${-22 / Math.sqrt(t.k)} l ${-22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)}`} stroke="#1c2b22" strokeWidth={4 / Math.sqrt(t.k)} data-closed />
+              )}
+              </g>
+            );
+          })}
+          {overlay?.tone === "gained" && marker && (
             <rect x={marker[0] - 8 / Math.sqrt(t.k)} y={marker[1] - 8 / Math.sqrt(t.k)} width={16 / Math.sqrt(t.k)} height={16 / Math.sqrt(t.k)} transform={`rotate(45 ${marker[0]} ${marker[1]})`} fill={TONE.gained.fill} stroke="#fffdf7" strokeWidth={2.5 / Math.sqrt(t.k)} data-added />
           )}
         </g>
       </svg>
-      {!decorative && !overlay && !onPlace && selected && pos && (
+      {!overlay && !onPlace && selected && pos && (
         <div
           className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-sm bg-ink px-2 py-1 text-xs text-paper-light"
           style={{ left: `${pos.left}%`, top: `${pos.top}%` }}
@@ -228,16 +227,14 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
           {selected.r.pred ? ` · ${Math.round(selected.r.pred.probability * 100 * 10) / 10}%` : " · not scored"}
         </div>
       )}
-      {!decorative && (
-        <div className="absolute right-3 top-3 flex flex-col border border-rule bg-paper-light">
-          <button type="button" aria-label="Zoom in" className="grid size-11 place-items-center border-b border-rule hover:bg-paper" onClick={() => zoomBy(1.6)}>
-            <Plus className="size-4" aria-hidden />
-          </button>
-          <button type="button" aria-label="Zoom out" className="grid size-11 place-items-center hover:bg-paper" onClick={() => zoomBy(1 / 1.6)}>
-            <Minus className="size-4" aria-hidden />
-          </button>
-        </div>
-      )}
+      <div className="absolute right-3 top-3 flex flex-col border border-rule bg-paper-light">
+        <button type="button" aria-label="Zoom in" className="grid size-11 place-items-center border-b border-rule hover:bg-paper" onClick={() => zoomBy(1.6)}>
+          <Plus className="size-4" aria-hidden />
+        </button>
+        <button type="button" aria-label="Zoom out" className="grid size-11 place-items-center hover:bg-paper" onClick={() => zoomBy(1 / 1.6)}>
+          <Minus className="size-4" aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

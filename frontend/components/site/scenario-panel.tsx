@@ -12,7 +12,8 @@ import { COVERAGE_NOTE } from "@/lib/site";
 import type { Meta } from "@/lib/types";
 
 const sqMi = (a: number) => (a > 0 && a < 0.01 ? "under 0.01 sq mi" : `${a.toFixed(2)} sq mi`);
-const share = (v: number) => `${(v * 100).toFixed(1)}%`;
+/** Whole percents, said to be approximate: the browser measures change on simplified tract outlines. */
+const share = (v: number) => (v > 0 && v < 0.005 ? "under 1%" : `about ${Math.round(v * 100)}%`);
 const households = (n: number) => (n === 0 ? "0" : n < 1 ? "fewer than 1" : `about ${fmtInt(n)}`);
 
 function Figure({ label, value }: { label: string; value: string }) {
@@ -96,6 +97,7 @@ export function ScenarioPanel({
           </>
         )}
 
+        {shifts.length > 0 && <p className="mt-2 text-xs leading-snug text-ink-2">Shares are approximate; the map uses simplified tract outlines.</p>}
         {shifts.length > 0 && (
           <details className="mt-2 border border-rule px-3 text-sm">
             <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Share beyond 1 mile, {shifts.length} tract{shifts.length === 1 ? "" : "s"} changed</summary>

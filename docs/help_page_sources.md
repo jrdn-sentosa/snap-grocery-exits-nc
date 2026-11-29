@@ -58,7 +58,8 @@ The same notice as a PDF on `www.usda.gov` refused automated access, so the bull
 4. **The Bulb Mobile Market.** Its own pages show little text to a script. The embedded market calendar is titled "2025 Bulb Market
    Schedule"; it was last modified May 12, 2026 and has weekly events with no end date. The county's page lists the market as open year
    round, Monday to Saturday (undated). The listing says "Check their current schedule before visiting."
-5. **Link test.** Every address answered HTTP 200 to a script, except as follows: the four `charlottefoodpolicy.com` addresses. They were read successfully (HTTP 200) earlier that day and answered 403 on the
+5. **Link test.** The Food Policy Council links were opened in a browser by a team member before the merge and work (reported
+   2026-11-29). Otherwise every address answered HTTP 200 to a script, except as follows: the four `charlottefoodpolicy.com` addresses. They were read successfully (HTTP 200) earlier that day and answered 403 on the
    final run after repeated requests, which looks like a limit on automated requests. Open them in a browser before publishing.
 
 ## Excluded
