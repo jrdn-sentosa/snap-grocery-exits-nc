@@ -1,5 +1,6 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import Link from "next/link";
 import { ExitPie, PIE_SLICES, piePercent } from "@/components/site/exit-pie";
 import { NoticeBand } from "@/components/site/notice-band";
@@ -22,7 +23,7 @@ const pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 function Tile({ label, value, note }: { label: string; value: React.ReactNode; note: React.ReactNode }) {
   return (
-    <div className="py-4">
+    <div className="lift lift-block py-4">
       <p className="label-mono text-ink-2">{label}</p>
       <div className="mt-1 font-serif text-5xl leading-none">{value}</div>
       <p className="mt-2 text-sm text-ink-2">{note}</p>
@@ -49,7 +50,7 @@ export function HowItWorks() {
         store in North Carolina; this site focuses on Mecklenburg County and shows scores as of <strong className="text-ink">Jan 1, 2024</strong>.
       </p>
 
-      <section className="mt-14" aria-labelledby="records">
+      <section ref={reveal} className="mt-14" aria-labelledby="records">
         <H2 id="records">From records to a score</H2>
         <div className="mt-6 grid gap-8 md:grid-cols-3">
           {[
@@ -57,7 +58,7 @@ export function HowItWorks() {
             ["02", "Model", "Gradient-boosted trees. Settings were chosen on rolling folds inside 2012–2018; the final model is trained on 2012–2021 and frozen. It was then evaluated once on the test years 2022–2024."],
             ["03", "Score", "Each store gets a 0–100% chance of exiting in the next 12 months, grouped into Low, Medium and High. The cutoffs were set on the 2019–2021 validation years."],
           ].map(([n, t, body]) => (
-            <div key={n} className="border-t-2 border-ink pt-3">
+            <div key={n} className="lift lift-block border-t-2 border-ink pt-3">
               <p className="font-serif text-5xl italic text-forest">{n}</p>
               <h3 className="mt-2 font-medium">{t}</h3>
               <p className="mt-1 text-ink-2">{body}</p>
@@ -66,7 +67,7 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="exit">
+      <section ref={reveal} className="mt-14" aria-labelledby="exit">
         <H2 id="exit">What counts as an exit</H2>
         <div className="mt-6 grid gap-6 border-t-2 border-ink pt-4 md:grid-cols-2">
           <div>
@@ -136,13 +137,13 @@ export function HowItWorks() {
         </p>
       </section>
 
-      <section className="mt-14" aria-labelledby="coverage">
+      <section ref={reveal} className="mt-14" aria-labelledby="coverage">
         <H2 id="coverage">Food-desert layer and what-if simulator</H2>
         <p className="mt-3 max-w-3xl border-l-4 border-forest pl-3 text-ink-2" role="note">
           <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on Jan 1, 2024. They are not part of the risk model’s evaluation. {COVERAGE_NOTE}
         </p>
         <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">The layer</h3>
             <p className="mt-1 text-ink-2">
               For each Mecklenburg census tract (2020 boundaries), the share of its area more than 1.00 mile in a straight line from every SNAP grocery authorized on Jan 1, 2024, in North Carolina
@@ -151,7 +152,7 @@ export function HowItWorks() {
               {meta.data ? ` (${meta.data.coverage.tracts_highlighted} tracts)` : ""}.
             </p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Low income, as we define it</h3>
             <p className="mt-1 text-ink-2">
               {meta.data ? meta.data.coverage.definition : "Loading the definition…"}
@@ -163,14 +164,14 @@ export function HowItWorks() {
               )}
             </p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Closing or adding a store</h3>
             <p className="mt-1 text-ink-2">
               “What if this store closed?” shades the part of its 1-mile circle that no other SNAP grocery reaches. “Add a store here” shades the part of a new circle that was not covered before, and scores the new store with the live model, using the same
               inputs as the Check page: it counts as newly authorized, with the figures of its tract and the North Carolina SNAP stores around the spot. No other store is rescored, because the model cannot say how one store changes another’s risk.
             </p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">What the figures can’t tell you</h3>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-2">
               <li>Distance is a straight line, not a walk, drive or bus ride, and ignores barriers such as highways and lakes.</li>
@@ -185,7 +186,7 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="type">
+      <section ref={reveal} className="mt-14" aria-labelledby="type">
         <H2 id="type">Store type matters most</H2>
         <div className="mt-6 grid gap-10 md:grid-cols-[minmax(0,1fr)_300px]">
           <div>
@@ -237,7 +238,7 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="works">
+      <section ref={reveal} className="mt-14" aria-labelledby="works">
         <H2 id="works">How well it works</H2>
         <p className="mt-3 max-w-3xl text-ink-2">
           We don’t report accuracy: only a few percent of stores exit each year, so predicting “no exit” for everyone would look accurate and be useless. We compare against the store-type baseline above instead. On the test years the
@@ -311,7 +312,7 @@ export function HowItWorks() {
         </p>
       </section>
 
-      <section className="mt-14" aria-labelledby="limits">
+      <section ref={reveal} className="mt-14" aria-labelledby="limits">
         <H2 id="limits">Limits and fairness</H2>
         <NoticeBand className="mt-6" />
         <p className="mt-3 max-w-3xl text-ink-2">
@@ -323,30 +324,30 @@ export function HowItWorks() {
         </p>
 
         <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Higher risk, not a forecast</h3>
             <p className="mt-1 text-ink-2">The model separates higher-risk from lower-risk stores only modestly. Most stores it flags as high risk did not exit in the test years, and some stores it scored low did. Treat a score as a prompt to check in.</p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Scores are as of Jan 1, 2024</h3>
             <p className="mt-1 text-ink-2">The 12 months after that date have already passed, so these are not live forecasts. The test results above pool 2022–2024, including this cohort.</p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Some stores can’t be scored</h3>
             <p className="mt-1 text-ink-2">
               {unscored.length > 0 ? `${unscored.length} Mecklenburg stores (${unscored.map((s) => displayName(s.name)).join(" and ")})` : "A few stores"} have no chain size in the USDA data, and the scoring service requires it. They appear on the map as “not scored”.
               On the Check page, such a store is assumed independent, and the page says so.
             </p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Distance is simplified</h3>
             <p className="mt-1 text-ink-2">Distances are straight lines measured from the store, not from where residents live. They ignore highways, bus routes and whether the next store is a full-service grocery. Household counts are for the whole census tract, not the store’s customers.</p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Tracts with too little data</h3>
             <p className="mt-1 text-ink-2">The map leaves a tract unshaded if it had fewer than {meta.data?.shading.min_store_years ?? 15} grocery store-years in 2008–2021, because one closure would swing the share. A blank tract does not mean no exits. Tracts that never had a SNAP grocery are shown in grey. Past-exit shading includes batch deauthorizations.</p>
           </div>
-          <div className="border-t-2 border-ink pt-3">
+          <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Missing history and what the data can’t see</h3>
             <p className="mt-1 text-ink-2">Stores that left SNAP before 2005 aren’t in USDA’s file, so the model learns only from stores that had already lasted that long. Sales, rent, leases and owners’ plans drive most exits, and none of that is public.</p>
           </div>
@@ -381,7 +382,7 @@ export function HowItWorks() {
         </div>
       </section>
 
-      <section className="mt-14" aria-labelledby="sources">
+      <section ref={reveal} className="mt-14" aria-labelledby="sources">
         <H2 id="sources">Data sources</H2>
         <ol className="mt-6 border-t-2 border-ink">
           {[

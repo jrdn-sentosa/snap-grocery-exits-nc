@@ -1,5 +1,6 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -25,7 +26,7 @@ const inputCls = "h-11 w-full rounded-md border bg-paper-light px-3 aria-[invali
 
 function Section({ n, title, children, className }: { n: string; title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`border-t-2 border-ink pt-3 ${className ?? ""}`}>
+    <section ref={reveal} className={`border-t-2 border-ink pt-3 ${className ?? ""}`}>
       <h2 className="flex items-baseline gap-2 font-serif text-3xl">
         <span className="label-mono text-forest">{n}</span> {title}
       </h2>
@@ -352,7 +353,7 @@ export function CheckForm() {
           </details>
 
           <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={status === "loading"} className="min-h-11 rounded-md bg-forest px-5 font-medium text-paper-light hover:bg-forest-dark disabled:opacity-60">
+            <button type="submit" disabled={status === "loading"} className="btn-primary min-h-11 rounded-md bg-forest px-5 font-medium text-paper-light hover:bg-forest-dark disabled:opacity-60">
               {status === "loading" ? "Estimating…" : "Estimate risk"}
             </button>
             <button type="button" onClick={reset} className="min-h-11 rounded-md border border-ink bg-paper-light px-5 hover:bg-paper">

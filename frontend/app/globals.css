@@ -122,19 +122,176 @@
   text-transform: uppercase;
 }
 
-/* the decorative tract cells behind the home headline: still, apart from a few cells that ease into a soft hue and back */
+/* ---------------------------------------------------------------- the home banner
+   Tract cells behind the headline: thin pale lines, and now and then a few cells easing into a faint red (opacity only). */
 .hero-cell {
-  fill: var(--paper);
-  stroke: var(--paper-rule);
-  stroke-width: 1.25px;
-  transition: fill 2.5s ease-in-out;
+  fill: var(--tomato);
+  fill-opacity: 0;
+  stroke: color-mix(in srgb, var(--paper-rule) 55%, var(--paper));
+  stroke-width: 0.8px;
+  transition: fill-opacity 2.5s ease-in-out;
 }
 .hero-lit {
-  fill: var(--hero-hue);
+  fill-opacity: var(--hero-strength);
 }
+/* one soft oval: nearly plain behind the words, the map strengthening toward the edges, no straight end anywhere */
+.hero-fade {
+  --oval: radial-gradient(ellipse 65% 75% at 50% 50%, rgb(0 0 0 / 0.05) 0%, rgb(0 0 0 / 0.1) 46%, rgb(0 0 0 / 0.75) 70%, #000 82%);
+  -webkit-mask-image: var(--oval);
+  mask-image: var(--oval);
+}
+/* on a phone the words fill most of the width, so the plain part of the oval is wider and plainer */
+@media (max-width: 640px) {
+  .hero-fade {
+    --oval: radial-gradient(ellipse 90% 85% at 50% 50%, rgb(0 0 0 / 0.02) 0%, rgb(0 0 0 / 0.03) 56%, rgb(0 0 0 / 0.45) 74%, #000 100%);
+  }
+}
+/* the headline arrives once, all together; its buttons can be used while it does */
+.hero-intro {
+  animation: rise-in var(--motion-intro) ease-out backwards;
+}
+
+/* ---------------------------------------------------------------- small motions: short, and the same everywhere */
+:root {
+  --motion-fast: 180ms; /* color, lift, fade */
+  --motion-nav: 200ms;
+  --motion-section: 300ms;
+  --motion-intro: 450ms;
+  --lift-shadow: rgb(28 43 34 / 0.16);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@layer base {
+  a,
+  button,
+  summary,
+  [role="button"] {
+    transition-property: color, background-color, border-color, text-decoration-color, box-shadow, transform;
+    transition-duration: var(--motion-fast);
+  }
+}
+main a.underline:hover,
+main a[class*="underline"]:not(.btn-primary):focus-visible,
+footer a:hover,
+footer a:focus-visible {
+  color: var(--forest-dark);
+}
+
+/* main navigation: the underline grows from the left; the current page keeps it */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--forest);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-nav) ease-out;
+}
+.nav-link:focus-visible::after,
+.nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* primary actions lift a pixel, and press back when clicked */
+.btn-primary:focus-visible:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px var(--lift-shadow);
+}
+/* cards: a slight lift and shadow; nothing around them moves */
+.lift {
+  position: relative;
+  transition:
+    transform var(--motion-fast),
+    box-shadow var(--motion-fast),
+    background-color var(--motion-fast);
+}
+.lift:focus-within {
+  z-index: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px var(--lift-shadow);
+}
+/* ruled blocks have no box of their own: the hover draws one around them without changing their size */
+.lift-block:focus-within {
+  background-color: var(--paper-light);
+  box-shadow:
+    0 0 0 0.5rem var(--paper-light),
+    0 0.5rem 1rem 0.5rem var(--lift-shadow);
+}
+@media (hover: hover) {
+  .nav-link:hover::after {
+    transform: scaleX(1);
+  }
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px var(--lift-shadow);
+  }
+  .lift:hover {
+    z-index: 1;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px var(--lift-shadow);
+  }
+  .lift-block:hover {
+    background-color: var(--paper-light);
+    box-shadow:
+      0 0 0 0.5rem var(--paper-light),
+      0 0.5rem 1rem 0.5rem var(--lift-shadow);
+  }
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px var(--lift-shadow);
+}
+
+/* sections that start below the screen (lib/reveal.ts) */
+[data-reveal="wait"] {
+  opacity: 0;
+}
+[data-reveal="in"] {
+  animation: rise-in var(--motion-section) ease-out backwards;
+}
+/* the receipt of a newly selected store, and outreach tags as they appear */
+.soft-appear {
+  animation: fade-in var(--motion-fast) ease-out backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-cell {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+@media print {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+  }
+  .lift,
+  .btn-primary {
+    transform: none !important;
+    box-shadow: none !important;
   }
 }
 
