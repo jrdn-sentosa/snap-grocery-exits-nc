@@ -155,7 +155,7 @@ export function AddStoreDialog({
         )}
 
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="min-h-11 rounded-md bg-forest px-4 font-medium text-paper-light hover:bg-forest-dark">
+          <button type="submit" className="btn-primary min-h-11 rounded-md bg-forest px-4 font-medium text-paper-light hover:bg-forest-dark">
             Add and score
           </button>
           <button type="button" onClick={onPickOnMap} className="min-h-11 rounded-md border border-ink bg-paper-light px-4 hover:bg-paper">

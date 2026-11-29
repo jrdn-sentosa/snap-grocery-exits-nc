@@ -363,7 +363,9 @@ Five pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest
 
 The site was earlier called Grocery Watch; screenshots `01`-`23`, the Postman screenshots and the design mockup still show that name.
 
-**Home hero.** The backdrop behind the headline is decoration only: the census tract cells, still, with two to four of them easing into a soft hue and back every few seconds (a CSS transition on one timer, stopped off screen and in hidden tabs; a still frame for people who prefer reduced motion). It is hidden from assistive technology. The interactive map follows it.
+**Home hero.** The backdrop behind the headline is decoration only: the census tract cells, drawn when the site is built, with two to four of them easing into a faint red and back every few seconds (a CSS transition on one timer, stopped off screen and in hidden tabs; a still frame for people who prefer reduced motion). A soft oval fade keeps the headline area almost plain. It is hidden from assistive technology. The interactive map follows it.
+
+**Motion.** Short CSS effects (navigation underline, button and card hover and focus, a one-time fade as sections scroll in, a fade on the selected receipt). Reduced motion makes them instant, nothing animates in print, and the interactive map is not animated.
 
 **Printing.** "Print receipt" prints only the store receipt, on one page; "Print outreach list" on Highest risk prints the list.
 

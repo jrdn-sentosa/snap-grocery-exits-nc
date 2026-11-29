@@ -35,7 +35,7 @@ export function Header() {
               key={n.href}
               href={n.href}
               aria-current={current(n.href) ? "page" : undefined}
-              className={`border-b-2 py-1 text-[0.9375rem] ${current(n.href) ? "border-forest font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}
+              className={`nav-link py-1 pb-1.5 text-[0.9375rem] ${current(n.href) ? "font-medium text-ink" : "text-ink-2 hover:text-ink"}`}
             >
               {n.label}
             </Link>
@@ -50,7 +50,7 @@ export function Header() {
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <nav aria-label="Mobile" className="mt-10 flex flex-col">
               {NAV.map((n) => (
-                <Link key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined} className="border-b border-rule px-4 py-4 font-serif text-2xl">
+                <Link key={n.href} href={n.href} aria-current={current(n.href) ? "page" : undefined} className="nav-link border-b border-rule px-4 py-4 font-serif text-2xl">
                   {n.label}
                 </Link>
               ))}

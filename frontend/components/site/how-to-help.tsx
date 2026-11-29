@@ -1,9 +1,12 @@
+"use client";
+
+import { reveal } from "@/lib/reveal";
 import { ExternalLink, Phone } from "lucide-react";
 import { HELP_CHECKED, HELP_DISCLAIMER, HELP_SECTIONS, type HelpEntry } from "@/lib/help";
 
 function Entry({ entry }: { entry: HelpEntry }) {
   return (
-    <li className="border-b border-rule py-4">
+    <li className="lift lift-block border-b border-rule py-4">
       <h4 className="font-medium">{entry.name}</h4>
       <p className="mt-1 text-ink-2">{entry.text}</p>
       <ul className="mt-1 flex flex-wrap gap-x-5">
@@ -63,7 +66,7 @@ export function HowToHelp() {
       </nav>
 
       {HELP_SECTIONS.map((s) => (
-        <section key={s.id} className="mt-14" aria-labelledby={s.id}>
+        <section key={s.id} ref={reveal} className="mt-14" aria-labelledby={s.id}>
           <p className="label-mono text-ink-2">
             {s.number} · {s.audience}
           </p>

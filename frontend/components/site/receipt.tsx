@@ -89,7 +89,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
 
   return (
     <div>
-      <article className="print-receipt relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label={`Risk check for ${displayName(store.name)}`}>
+      <article key={store.record_id} className="soft-appear print-receipt relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label={`Risk check for ${displayName(store.name)}`}>
         <header className="text-center">
           <p className="label-mono font-medium">SNAPshot · Charlotte</p>
           <p className="label-mono mt-1 text-ink-2">SNAP risk check · Jan 1, 2024</p>
@@ -164,7 +164,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
 
       {closeAction && <div className="no-print mt-4">{closeAction}</div>}
 
-      <Link href="/help" className="no-print mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-forest px-3 text-sm font-medium text-paper-light hover:bg-forest-dark">
+      <Link href="/help" className="btn-primary no-print mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-forest px-3 text-sm font-medium text-paper-light hover:bg-forest-dark">
         <HandHeart className="size-4" aria-hidden /> What can be done?
       </Link>
 

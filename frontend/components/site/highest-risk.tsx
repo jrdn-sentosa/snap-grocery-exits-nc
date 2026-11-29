@@ -1,5 +1,6 @@
 "use client";
 
+import { reveal } from "@/lib/reveal";
 import { Download, HandHeart, MapPin, Printer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -81,7 +82,7 @@ export function HighestRisk() {
             >
               <Download className="size-4" aria-hidden /> Download CSV
             </button>
-            <button type="button" onClick={() => window.print()} className="inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
+            <button type="button" onClick={() => window.print()} className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
               <Printer className="size-4" aria-hidden /> Print outreach list
             </button>
           </div>
@@ -307,13 +308,13 @@ export function HighestRisk() {
         </div>
       )}
 
-      <div className="mt-12 grid gap-10 md:grid-cols-2">
+      <div ref={reveal} className="mt-12 grid gap-10 md:grid-cols-2">
         <section>
           <h2 className="border-t-2 border-ink pt-3 font-serif text-3xl">Use this list to offer support</h2>
           <p className="mt-2 text-ink-2">
             A high score is not a judgment of a store or its owners. It flags places where retention help, help meeting the new stocking rules, or a backup plan like a mobile market could keep food access in place.
           </p>
-          <Link href="/help" className="no-print mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
+          <Link href="/help" className="btn-primary no-print mt-4 inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-paper-light hover:bg-forest-dark">
             <HandHeart className="size-4" aria-hidden /> What can be done?
           </Link>
         </section>
