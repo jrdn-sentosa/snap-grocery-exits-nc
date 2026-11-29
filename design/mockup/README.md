@@ -1,4 +1,4 @@
-# Grocery Watch: website mockup (reference only)
+# SNAPshot: website mockup (reference only)
 
 Exported from the team's design canvas "Charlotte Grocery Risk App" (civic atlas theme).
 These `.dc.html` files are design references for the D5 frontend, not runnable pages
