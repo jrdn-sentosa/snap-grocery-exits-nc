@@ -68,8 +68,8 @@ data/       sources.yaml: every raw file with its download URL and SHA-256 check
   processed/  store-year train/validation and test files (gitignored; rebuilt)
   reference/  successor_overrides.csv, the committed decision list of non-successor pairs
 docs/       cleaning log, data dictionary, label-rule revisions, batch/gap/feature-association
-            reports, plot interpretations, project proposal, model spec, test plan, test results and
-            saved test predictions, test-reservation log
+            reports, plot interpretations, project proposal, model spec and bundle description,
+            test plan and results, saved validation and test predictions, test-reservation log
 figures/    EDA and model plots (PNG); figures/data/ holds the CSV behind the EDA plots; figures/test/ the test figures
 design/     static mock-up of the website (mockup/)
 src/prep/   download_raw.py and pipeline scripts 00-06 in run order (00_download_acs ... 06_load_supabase),
@@ -165,9 +165,10 @@ script that reads raw files and writes to `data/interim/`, `data/processed/`, `d
 >
 > - **Runs without a key:** step 1; in step 3, `01`-`04` and `05b`; the step 4 reports except `feature_associations.py` and `plots.py`;
 >   `lookup.py`; `build_postman.py --check`; the [Postman / Newman tests](tests/postman/README.md) against the deployed API; the website's
->   install, lint and build; and five of the six [test figures](#test-evaluation-one-time).
-> - **Needs the key:** step 2 and everything built on it: `05`, `05c`, `05d`, the two reports above, all model steps (5 and 6), the model
->   bundle and so the local API and its verifier, the website data export and its check, and the Supabase load. Without the key, step 2
+>   install, lint and build; the [test figures](#test-evaluation-one-time); and, with a copy of the original model bundle
+>   ([`docs/model_bundle.md`](docs/model_bundle.md): verify its SHA-256 before loading), the local API and its verifier.
+> - **Needs the key:** step 2 and everything built on it: `05`, `05c`, `05d`, the two reports above, all model steps (5 and 6), building the model
+>   bundle, the website data export and its check, and the Supabase load. Without the key, step 2
 >   says `CENSUS_API_KEY is not set`; later steps stop with a Python error about a missing file such as `data/raw/acs/manifest.json`.
 >
 > Checked on a fresh clone: [`docs/reproducibility_audit.md`](docs/reproducibility_audit.md).
@@ -230,7 +231,8 @@ uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/
 
 `models/` is gitignored and rebuilt deterministically by `09_final_refit.py` (fixed settings, `random_state` 2026), which also rewrites
 `docs/model_spec_d4.md`, `docs/model_examples_d4.json` and `docs/refit_tier_shares.md`, and asserts that the Pipeline reproduces a bare
-model's predictions and that a fresh process loads the bundle and passes the self-check.
+model's predictions and that a fresh process loads the bundle and passes the self-check. To use the original frozen bundle instead of
+building one, see [`docs/model_bundle.md`](docs/model_bundle.md) (checksums, version pin, loading; verify the SHA-256 before loading).
 
 The test cohorts (2022-2024) are written to `data/processed/store_year_test.parquet`. That file stays local: it is
 never loaded to Supabase. The only outcome statistics computed from it are the single D6 evaluation (`src/model/12_test_evaluation.py`)
@@ -257,17 +259,21 @@ The record of that run is [`docs/test_results.md`](docs/test_results.md), [`docs
 **saved predictions of that single logged run**, [`docs/test_predictions.parquet`](docs/test_predictions.parquet)
 ([description](docs/test_predictions.md); SHA-256
 `5b8e46d3d516a9e8ea218b306a42961e5621be1e97e70e6644f0289637f8ed87`).
-With them, and without a key or a model, you can check the published counts, PR-AUC and Brier scores and redraw the figures. Nothing is
-scored again:
+The validation predictions are published too: [`docs/val_predictions.parquet`](docs/val_predictions.parquet)
+([description](docs/val_predictions.md); SHA-256
+`fba6b922e2e89437f836802317e1480aaf8ce8fe5d009d5d82bc2f6d5c9e33d7`).
+With these files, and without a key or a model, you can check the published counts, PR-AUC and Brier scores and redraw all six figures.
+Nothing is scored again:
 
 ```bash
-cp docs/test_predictions.parquet data/processed/    # PowerShell: copy docs\test_predictions.parquet data\processed\
+cp docs/test_predictions.parquet docs/val_predictions.parquet data/processed/
+# PowerShell: copy docs\*_predictions.parquet data\processed\
 uv run python src/model/13_test_figures.py          # overwrites figures/test/
 ```
 
-The script checks the predictions against the published results, then writes five figures and their CSVs. The sixth,
-`validation_vs_test_prauc`, also counts rows in `data/processed/val_predictions.parquet`, which `01_evaluate.py` builds (Census key);
-without it the script stops there with `FileNotFoundError`, and the committed copy of that figure is left as it is.
+The script checks the test predictions against the published results, then writes six figures and their CSVs (from the validation file it
+only counts rows and exits). If you have run `01_evaluate.py`, your own `data/processed/val_predictions.parquet` is already there; the
+copy above replaces it.
 
 ## Prediction API
 
@@ -280,6 +286,10 @@ Deploying from another Modal workspace gives a different URL (`https://<modal-wo
 
 The request and response contract, input validation rules and examples are in
 [`docs/model_spec_d4.md`](docs/model_spec_d4.md) and [`docs/model_examples_d4.json`](docs/model_examples_d4.json).
+
+**Model bundle.** The API serves the frozen model in `models/pipeline.joblib`, which is not committed. Build it (Reproduce, needs the
+Census key) or use the original: [`docs/model_bundle.md`](docs/model_bundle.md). A joblib file can run code when loaded, so **check its
+SHA-256 against that page before starting or deploying the API**.
 
 **Scoring.** [`app/api.py`](app/api.py) is a FastAPI app built on `serving.Bundle` (`src/model/serving.py`) and reimplements no
 scoring. At startup it loads `models/pipeline.joblib` and runs `Bundle.self_check()`. `POST /predict` answers 503 until the check
@@ -300,7 +310,8 @@ passes, and `/health` reports the result and any failure messages.
 FastAPI is in the `api` dependency group of `pyproject.toml` (locked in `uv.lock`), so the API commands use `uv run --group api`:
 
 ```bash
-# 1. build the bundle (models/ is gitignored): the Reproduce steps above, through 09_final_refit.py
+# 1. put the bundle in models/ (gitignored): build it with the Reproduce steps through 09_final_refit.py,
+#    or use the original after verifying its SHA-256 (docs/model_bundle.md)
 
 # 2. run locally, then open http://127.0.0.1:8000/docs
 uv run --group api fastapi dev app/api.py
@@ -309,7 +320,7 @@ uv run --group api fastapi dev app/api.py
 #    on Windows, set PYTHONUTF8=1 if modal deploy shows a cp932 encoding error
 uv run python -m modal deploy app/modal_api.py
 
-# 4. verify local and deployed against the fixed examples (needs the bundle from step 1; OVERWRITES docs/api_verification.md)
+# 4. verify local and deployed against the fixed examples (needs the bundle of step 1; OVERWRITES docs/api_verification.md)
 uv run --group api python app/verify_api.py --deployed-url <url>   # or set API_URL in .env
 ```
 

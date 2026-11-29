@@ -8,8 +8,11 @@ Bash, uv 0.6.14, Node 20.19.3. The audit changed no code.
 logic changed. The findings and the table of runs describe commit `f1e5afa`, before the fixes. Outcomes that differ from the proposal:
 
 - **Fix 2:** the saved test predictions were published as [`test_predictions.parquet`](test_predictions.parquet)
-  ([description and SHA-256](test_predictions.md)). Checked in a fresh clone with only that file: `13_test_figures.py` regenerated five of
-  the six figures and their CSVs with no difference in `git status`; the sixth needs `val_predictions.parquet`, which is not published.
+  ([description and SHA-256](test_predictions.md)), and then the [validation predictions](val_predictions.md). Checked in a fresh clone
+  with those two files, no key and no model: `13_test_figures.py` regenerated all six figures and their CSVs with no difference in
+  `git status`.
+- **Model bundle (added afterwards):** [`model_bundle.md`](model_bundle.md) records the checksums, version pin and loading steps for the
+  frozen model, which is not committed.
 - **Fix 12:** documented as generated locally; not committed (it was removed from git on 2026-11-02, commit `6b84062`).
 - **Fix 17:** `proposal_d1.md` is unchanged. The [Rural Health Information Hub](https://www.ruralhealthinfo.org/resources/28150) lists the
   article (American Journal of Public Health 116) with the **same DOI**, but doi.org still does not resolve it. It looks unregistered
