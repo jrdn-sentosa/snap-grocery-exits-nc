@@ -2,8 +2,21 @@
 
 The final model of this project: **gradient-boosted trees, refit on cohorts 2012-2021** (21,330 store-years, 857 exits; label
 `exit_12m`), frozen, and evaluated once on 2022-2024 ([`test_results.md`](test_results.md)). It is the model behind the
-[prediction API](../README.md#prediction-api). **It is not committed to this repository** (`models/` is gitignored). Get the two files
-from the project maintainers.
+[prediction API](../README.md#prediction-api). **It is not committed to this repository** (`models/` is gitignored); download the two
+files from the GitHub Release [`model-v1`](https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/tag/model-v1).
+
+## Download
+
+From the repository root. This **replaces** any `models/pipeline.joblib` and `models/metadata.json` already there, such as a bundle you
+built yourself.
+
+```bash
+curl -fL --create-dirs -o models/pipeline.joblib https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/download/model-v1/pipeline.joblib
+curl -fL --create-dirs -o models/metadata.json https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/download/model-v1/metadata.json
+```
+
+In Windows PowerShell, type `curl.exe` instead of `curl`. Downloading in a browser from the release page also works: put both files in
+`models/`. Then verify them before doing anything else.
 
 ## Files and checksums
 
@@ -36,7 +49,7 @@ these from `uv.lock`. Unpickling also needs [`src/model/store_prep.py`](../src/m
 
 ## Load it
 
-Put both files in `models/` at the repository root, then run this from the root (`uv run python`). It checks the hash first, loads the
+With both files in `models/`, save this as a script and run it from the repository root with `uv run python <script>`. It checks the hash first, loads the
 bundle and runs the self-check on the nine fixed examples:
 
 ```python
