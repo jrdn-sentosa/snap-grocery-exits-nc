@@ -151,7 +151,7 @@ export function ScenarioPanel({
                     ))}
                   </ul>
                 )}
-                <p className="mt-2 text-xs leading-snug text-ink-2">Scored as a store newly authorized on {SCORE_DATE}, from the tract’s figures and the SNAP stores around the spot. A statistical pattern, not a forecast.</p>
+                <p className="mt-2 text-xs leading-snug text-ink-2">Scored as a store newly authorized on {SCORE_DATE}, from the tract’s figures and the SNAP stores around the spot. A statistical pattern, not a certainty.</p>
               </>
             )}
           </div>

@@ -25,7 +25,7 @@ const API_HOST = arg("api-host", "jrdn-sentosa--snap-grocery-exits-api.us-east.m
 const AXE = arg("axe", path.join(here, "..", "node_modules", "axe-core", "axe.min.js"));
 
 const FORECAST = "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known.";
-const BANNED = ["Jan 1, 2024", "2018–2022", "ACS 2018", "exits within 1 mile in 2023", "already passed"];
+const BANNED = ["Jan 1, 2024", "2018–2022", "ACS 2018", "exits within 1 mile in 2023", "already passed", "not a forecast"];   // compared case-insensitively
 const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const axeSrc = fs.readFileSync(AXE, "utf8");
@@ -62,7 +62,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     const text = await page.locator("body").innerText();
     ok(text.includes(FORECAST), `${L}: forecast line present`);
     ok(text.includes("current to Dec 31, 2025"), `${L}: late-2025 data caveat present`);
-    for (const b of BANNED) ok(!text.includes(b), `${L}: no "${b}"`);
+    for (const b of BANNED) ok(!text.toLowerCase().includes(b.toLowerCase()), `${L}: no "${b}"`);
     if (p === "/") {
       const stores = page.locator("button[aria-pressed]").filter({ hasText: /%|Low|Medium|High/ });
       await stores.first().waitFor({ timeout: 60000 });

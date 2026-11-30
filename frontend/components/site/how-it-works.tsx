@@ -242,7 +242,7 @@ export function HowItWorks() {
         <H2 id="works">How well it works</H2>
         <p className="mt-3 max-w-3xl text-ink-2">
           We don’t report accuracy: only a few percent of stores exit each year, so predicting “no exit” for everyone would look accurate and be useless. We compare against the store-type baseline above instead. On the test years the
-          model was better than that baseline, but only modestly: a higher score means more risk, not a forecast.
+          model was better than that baseline, but only modestly: a higher score means more risk, not a certainty.
         </p>
 
         <h3 className="mt-6 font-medium">

@@ -464,7 +464,7 @@ export function CheckForm() {
                   {TIER_LABEL[result.pred.tier]} risk
                 </div>
                 <Barcode value={String(SCORE_YEAR)} className="mx-auto mt-4 h-8 w-32" />
-                <p className="label-mono mt-3 text-center text-[0.625rem] text-ink-2">Statistical estimate · not a forecast</p>
+                <p className="label-mono mt-3 text-center text-[0.625rem] text-ink-2">Statistical estimate · outcome not yet known</p>
                 <div aria-hidden className="absolute inset-x-0 -bottom-2 h-2 bg-[linear-gradient(135deg,var(--paper-light)_25%,transparent_25%),linear-gradient(225deg,var(--paper-light)_25%,transparent_25%)] bg-[length:10px_10px]" />
               </article>
 
