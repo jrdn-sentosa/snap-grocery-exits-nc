@@ -7,14 +7,15 @@ import type { Meta, Prediction, Store, Tier } from "./types";
 import { DEFAULT_YEAR, YEARS, type Year } from "./years";
 
 /** How a store's predicted risk level differs from the previous year's list. A difference in the model's prediction, not an explanation. */
-export type Change = "new_store" | "new_high" | "up" | "down" | "same" | "unknown";
+/** "not_scored": this year's or the previous year's score is missing (incomplete USDA data, e.g. no chain size), so there is no level to compare */
+export type Change = "new_store" | "new_high" | "up" | "down" | "same" | "not_scored";
 export const CHANGE_LABEL: Record<Change, string> = {
   new_store: "New store",
   new_high: "New to high risk",
   up: "Moved up",
   down: "Moved down",
   same: "No change",
-  unknown: "—",
+  not_scored: "Not scored",
 };
 
 export interface Row {
@@ -32,7 +33,7 @@ export interface Row {
 
 export function changeOf(now: Tier | undefined, before: Tier | undefined, wasListed: boolean): Change {
   if (!wasListed) return "new_store";
-  if (!now || !before) return "unknown";
+  if (!now || !before) return "not_scored";
   if (now === "high" && before !== "high") return "new_high";
   if (TIER_ORDER[now] < TIER_ORDER[before]) return "up";
   if (TIER_ORDER[now] > TIER_ORDER[before]) return "down";
