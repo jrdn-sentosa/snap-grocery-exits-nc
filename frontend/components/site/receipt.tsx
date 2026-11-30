@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, HandHeart, Link2, Printer, Store as StoreIcon } fro
 import Link from "next/link";
 import { useState } from "react";
 import { Barcode } from "@/components/site/barcode";
+import { ReasonButton } from "@/components/site/reason-button";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,10 +30,10 @@ function Line({ label, value, sub }: { label: string; value: React.ReactNode; su
   );
 }
 
-/** "What if this store closed?": on the receipt, and again in the store list so a keyboard user does not have to travel back. */
-export function CloseStoreButton({ row, active, status, onClose, onRetry }: { row: Row; active: boolean; status: "loading" | "ready" | "error"; onClose: () => void; onRetry: () => void }) {
-  const noSpot = row.store.lat == null || row.store.lon == null;
-  if (status === "error")
+/** "What if this store closed?": on the receipt, and again in the store list so a keyboard user does not have to travel back. Unavailable
+ *  (with the reason shown) while the map data load, for a store without a location, once it is closed in the scenario, or at the limit. */
+export function CloseStoreButton({ row, reason, onClose, onRetry, error }: { row: Row; reason: string | null; onClose: () => void; onRetry: () => void; error?: boolean }) {
+  if (error)
     return (
       <p role="alert" className="text-sm text-tomato">
         The what-if map data did not load.{" "}
@@ -42,17 +43,11 @@ export function CloseStoreButton({ row, active, status, onClose, onRetry }: { ro
       </p>
     );
   return (
-    <button
-      type="button"
-      onClick={onClose}
-      disabled={status === "loading" || noSpot}
-      aria-pressed={active}
-      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border-2 border-ink bg-paper-light px-3 text-sm font-medium hover:bg-paper disabled:opacity-60"
-    >
+    <ReasonButton reason={reason} onClick={onClose} enabledClass="border-2 border-ink bg-paper-light hover:bg-paper" className="w-full [&>button]:w-full [&>button]:justify-center">
       <StoreIcon className="size-4" aria-hidden />
-      {noSpot ? "No map location for this store" : status === "loading" ? "Loading what-if map data…" : "What if this store closed?"}
+      What if this store closed?
       <span className="sr-only"> ({displayName(row.store.name)})</span>
-    </button>
+    </ReasonButton>
   );
 }
 

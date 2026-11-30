@@ -119,6 +119,95 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     ok(consoleErrors.length === 0, `${L}: console errors ${consoleErrors.length}${consoleErrors.length ? " " + JSON.stringify(consoleErrors.slice(0, 3)) : ""}`);
     ok(badResponses.length === 0, `${L}: HTTP errors ${badResponses.length}${badResponses.length ? " " + JSON.stringify(badResponses.slice(0, 3)) : ""}`);
   }
+  // ---------------------------------------------------------------- what-if simulator: several changes, unavailable buttons, print (2026)
+  {
+    const L = `[${vp}] / what-if`;
+    await page.goto(ORIGIN + "/", { waitUntil: "networkidle", timeout: 90000 });
+    await page.locator("button[aria-pressed]").filter({ hasText: /%/ }).first().waitFor({ timeout: 90000 });
+    const tools = page.locator("[data-sim-tools]");
+    const addBtn = tools.getByRole("button", { name: /Add a store here/ });
+    const closeBtn = tools.getByRole("button", { name: /What if the selected store closed/ });
+    const reasonOf = async (btn) => {
+      const id = await btn.getAttribute("aria-describedby");
+      return (await btn.getAttribute("aria-disabled")) === "true" && id ? (await page.locator(`[id="${id}"]`).innerText()).trim() : null;
+    };
+    await page.waitForFunction(() => !document.querySelector("[data-sim-tools]")?.textContent?.includes("Loading what-if map data"), null, { timeout: 60000 });
+    // 1. "Add a store here" is unavailable until a spot is picked: focusable, with a visible reason, grayed, and a click does nothing
+    ok((await reasonOf(addBtn)) === "Click the map to pick a spot, or choose a tract", `${L}: Add unavailable until a spot is picked ("${await reasonOf(addBtn)}")`);
+    await addBtn.focus();
+    ok(await addBtn.evaluate((b) => document.activeElement === b && !b.disabled), `${L}: unavailable Add stays focusable (aria-disabled, not disabled)`);
+    ok((await addBtn.evaluate((b) => getComputedStyle(b).backgroundColor)) === "rgb(225, 219, 207)", `${L}: unavailable Add is grayed out`);
+    await addBtn.click({ force: true });   // Playwright would wait for an aria-disabled button; a visitor can still click it
+    ok((await page.locator("dialog[open]").count()) === 0, `${L}: clicking the unavailable Add does nothing`);
+    // 2. a spot outside the county: the map corner
+    const box = await page.locator("figure svg[role=img]").first().boundingBox();
+    await page.mouse.click(box.x + 6, box.y + 6);
+    ok((await reasonOf(addBtn)) === "Outside Mecklenburg County", `${L}: a spot outside the county gives "Outside Mecklenburg County"`);
+    // 3. a valid spot (a tract) makes Add available
+    await page.locator("#spot-tract").selectOption({ index: 1 });
+    ok((await addBtn.getAttribute("aria-disabled")) === null, `${L}: a spot inside the county makes Add available`);
+    // 4. two added, three closed; the two neighboring closures leave a gap only together
+    async function closeByName(name) {
+      await page.locator("#q").fill(name);
+      await page.waitForTimeout(250);
+      await page.locator("section[aria-labelledby=stores] ul button[aria-pressed]").filter({ hasText: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }).first().click();
+      await page.locator("#q").fill("");
+      await closeBtn.click();
+    }
+    async function addAt(lon, lat) {
+      await page.locator("#spot-tract").selectOption({ index: 1 });
+      await addBtn.click();
+      await page.locator("#add-lat").fill(String(lat));
+      await page.locator("#add-lon").fill(String(lon));
+      await page.getByRole("button", { name: "Add and score" }).click();
+    }
+    await closeByName("Harris Teeter 366");
+    const alone = await page.locator("[data-change-item] [data-gap]").first().getAttribute("data-gap");
+    await closeByName("Walmart SUPERCENTER 5481");
+    const together = await page.locator("[data-change-item] [data-gap]").evaluateAll((els) => els.map((e) => e.getAttribute("data-gap")));
+    ok(alone === "no" && together.length === 2 && together.every((g) => g === "yes"), `${L}: Harris Teeter 366 alone leaves no gap; with Walmart 5481 both leave a gap (${alone} -> ${together})`);
+    await closeByName("Publix North Carolina LP 1765");
+    ok((await reasonOf(closeBtn)) === "Already closed in this scenario", `${L}: a closed store cannot be closed again ("${await reasonOf(closeBtn)}")`);
+    await addAt(-80.79836, 35.44881);
+    await addAt(-80.90096, 35.20792);
+    const legend = (await page.locator("[data-scenario-label]").first().innerText()).trim();
+    const items = page.locator("[data-change-item]");
+    ok(/^scenario: 2 stores added, 3 closed$/i.test(legend) && (await items.count()) === 5, `${L}: legend "${legend}", ${await items.count()} changes listed`);
+    ok((await page.locator("[data-scenario-changes] button", { hasText: "Remove" }).count()) === 5, `${L}: every change has its own Remove button`);
+    const publixNext = await items.filter({ hasText: "Publix North Carolina LP 1765" }).locator("dd").first().innerText();
+    ok(publixNext.trim() === "0.44 mi", `${L}: Publix 1765's next SNAP grocery counts the store added beside it (${publixNext.trim()}; 2.48 mi on Jan 1)`);
+    await axe(page, `${L} (2 added, 3 closed)`);
+    // 5. the receipt still prints alone, on one page, with the scenario open
+    await page.emulateMedia({ media: "print" });
+    const receiptShown = await page.locator("article.print-receipt").first().isVisible();
+    const panelShown = await page.locator("[data-scenario-panel]").isVisible();
+    await page.emulateMedia({ media: null });   // reset, not "screen": an explicit screen media makes page.pdf render the screen styles
+    const pdf = (await page.pdf({ printBackground: true })).toString("latin1");
+    const pages = Number((pdf.match(/\/Count\s+(\d+)/) || [])[1]);
+    ok(receiptShown && !panelShown && pages === 1, `${L}: print shows only the receipt, on ${pages} page(s), with the scenario open`);
+    // 6. remove one change
+    await page.locator("[data-scenario-changes] button", { hasText: "Remove" }).first().click();
+    ok((await items.count()) === 4 && /2 stores added, 2 closed/i.test(await page.locator("[data-scenario-label]").first().innerText()), `${L}: Remove takes out one change and the legend follows`);
+    // 7. the cap: close stores from the list until 10 changes
+    const listBtns = page.locator("section[aria-labelledby=stores] ul button[aria-pressed]");
+    for (let i = 0; i < 40 && (await items.count()) < 10; i++) {
+      await listBtns.nth(i).click();
+      if ((await closeBtn.getAttribute("aria-disabled")) === null) await closeBtn.click();
+    }
+    // the store selected last is now closed (its button says so, the more specific reason); select one not in the scenario to see the limit
+    for (let i = 0; i < 40; i++) {
+      await listBtns.nth(i).click();
+      if ((await reasonOf(closeBtn)) !== "Already closed in this scenario") break;
+    }
+    const capAdd = await reasonOf(addBtn), capClose = await reasonOf(closeBtn);
+    ok((await items.count()) === 10 && capAdd === "Limit of 10 changes reached" && capClose === "Limit of 10 changes reached",
+      `${L}: at 10 changes both buttons say "Limit of 10 changes reached" (${await items.count()} changes; add: ${capAdd}; close: ${capClose})`);
+    await axe(page, `${L} (10 changes)`);
+    // 8. Reset all
+    await tools.getByRole("button", { name: /Reset all/ }).click();
+    ok((await items.count()) === 0 && (await page.locator("[data-scenario-panel]").count()) === 0, `${L}: Reset all clears the scenario`);
+  }
+
   // ---------------------------------------------------------------- year control (?year=2022-2026; default 2026)
   for (const y of [2022, 2023, 2025, 2026]) {
     const L = `[${vp}] /highest-risk?year=${y}`;
@@ -186,7 +275,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     if (y === 2022) ok(col("Change from") === -1, `${L}: no change column for the first year`);
     else {
       const ch = await cells(col(`Change from ${y - 1}`));
-      ok(ch.length > 0 && ch.every((t) => CHANGE_WORDS.includes(t)), `${L}: change column vs ${y - 1} uses only the six labels, never "—" (${[...new Set(ch)].join(", ")})`);
+      ok(ch.length > 0 && ch.every((t) => [...CHANGE_WORDS, `Not scored in ${y - 1}`].includes(t)), `${L}: change column vs ${y - 1} uses only the seven labels, never "—" (${[...new Set(ch)].join(", ")})`);
       ok(text.includes("not explanations"), `${L}: change note says these are not explanations`);
       if (y === 2025) {
         // El Tigre Mini Super #2 (1337966): on the 2024 list but not scored that year (no chain size), so 2025 has no level to compare
@@ -194,7 +283,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
         if (await more.count()) await more.click();
         const row = page.locator(OUTREACH_ROWS).filter({ has: page.locator('a[href*="store=1337966"]') });
         const changeCell = (await row.locator(`td:nth-child(${col("Change from 2024") + 1})`).innerText()).trim();
-        ok((await row.count()) === 1 && changeCell === "Not scored", `${L}: El Tigre Mini Super #2 (1337966) shows "Not scored" vs 2024 (got "${changeCell}")`);
+        ok((await row.count()) === 1 && changeCell === "Not scored in 2024", `${L}: El Tigre Mini Super #2 (1337966) shows "Not scored in 2024" (got "${changeCell}")`);
       }
     }
     if (vp === "desktop" && y !== 2026) {

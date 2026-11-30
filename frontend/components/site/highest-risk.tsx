@@ -17,7 +17,7 @@ import { TIER_OUTCOME_LINE } from "@/lib/test-results";
 import { YearControl } from "@/components/site/year-control";
 import { downloadText, outreachCsv } from "@/lib/csv";
 import { useTrend } from "@/lib/data";
-import { CHANGE_LABEL, useRows, type Row } from "@/lib/derived";
+import { changeLabel, useRows, type Row } from "@/lib/derived";
 import { SUPPORT_NOTE } from "@/lib/site";
 import { GAP_MILES, isGap, TIER_LABEL, TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct } from "@/lib/format";
 import { OUTCOME_UNKNOWN_TEXT, outcomeStatus, useYear, withYear, yearDate } from "@/lib/years";
@@ -330,7 +330,7 @@ export function HighestRisk() {
                         <span className="label-mono text-ink-2">{TIER_LABEL[p.tier]}</span>
                       </span>
                     </TableCell>
-                    {prevYear && <TableCell className="text-sm">{change ? CHANGE_LABEL[change] : "Loading"}</TableCell>}
+                    {prevYear && <TableCell className="text-sm">{change ? changeLabel(change, prevYear) : "Loading"}</TableCell>}
                     <TableCell className="text-sm">
                       {status === "known" ? (outcome === 1 ? <strong>Yes</strong> : outcome === 0 ? "No" : "—") : status === "incomplete" ? "Not fully known" : "Not yet known"}
                     </TableCell>
@@ -357,7 +357,7 @@ export function HighestRisk() {
         <div className="mt-6 max-w-3xl text-sm text-ink-2">
           <p>
             <strong className="text-ink">Change from {prevYear}</strong> compares each store’s predicted risk level with its level on the {prevYear} list: <em>New to high risk</em>,{" "}
-            <em>Moved up</em> or <em>Moved down</em> a level, <em>No change</em>, <em>New store</em> (not on the {prevYear} list), or <em>Not scored</em> (a score is missing in one of the two years). These are differences in the model’s predictions between the two
+            <em>Moved up</em> or <em>Moved down</em> a level, <em>No change</em>, <em>New store</em> (not on the {prevYear} list), <em>Not scored in {prevYear}</em> (no score on the {prevYear} list) or <em>Not scored</em> (no score this year). A score is missing when USDA’s record is incomplete. These are differences in the model’s predictions between the two
             lists, not explanations of why a store’s risk changed.
           </p>
           {gone.length > 0 && (

@@ -1,4 +1,4 @@
-import { CHANGE_LABEL, type Row } from "./derived";
+import { changeLabel, type Row } from "./derived";
 import { displayName, isGap } from "./format";
 import { CALIBRATION_NOTE, SUPPORT_NOTE } from "./site";
 import { OUTCOME_UNKNOWN_TEXT, outcomeStatus, yearNote, type Year } from "./years";
@@ -36,7 +36,7 @@ export function outreachCsv(ranked: Row[], year: Year): string {
       i + 1, store.record_id, displayName(store.name), store.name, store.store_type, store.address, store.zip, pred ? +pred.probability.toFixed(4) : null, pred?.tier,
       typical != null ? +typical.toFixed(4) : null, pred ? +pred.impact.toFixed(3) : null, pred ? +pred.priority.toFixed(4) : null,
       mi(d), d == null ? null : isGap(d), store.context.tract_snap_households, store.context.tract_no_car_households,
-      alt ? displayName(alt.name) : null, mi(alt?.distance_mi), change ? CHANGE_LABEL[change] : null,
+      alt ? displayName(alt.name) : null, mi(alt?.distance_mi), change ? changeLabel(change, year - 1) : null,
       status === "known" ? (outcome === 1 ? "yes" : outcome === 0 ? "no" : null) : OUTCOME_UNKNOWN_TEXT[status], `${year}-01-01`, note,
     ].map(cell).join(",");
   });

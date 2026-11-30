@@ -24,3 +24,12 @@ Options:
 The script exits non-zero if any check fails. It prints one PASS/FAIL line per check.
 
 The latest run against the live site (2026-11-30, with the year control) is in `docs/site_check_live.txt`.
+
+## What-if shares (Python cross-check)
+
+`scenario-shares.mjs` runs what-if scenarios on the site through its own controls: single closures, two neighboring closures that only leave a gap together, and a 2-added, 3-closed scenario. It writes every tract's share beyond 1 mile and the highlighted tracts. `src/site/03_check_scenario_shares.py` then recomputes each scenario from scratch on full-resolution tracts:
+
+```bash
+node tests/scenario-shares.mjs --origin http://localhost:3000 --out scenario-results.json
+cd .. && uv run python src/site/03_check_scenario_shares.py frontend/scenario-results.json   # every share within 0.01, highlights identical
+```

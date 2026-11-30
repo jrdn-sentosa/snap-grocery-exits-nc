@@ -1,12 +1,19 @@
 import { COVERAGE_NOTE, SCORE_DATE } from "@/lib/site";
 import { LOW_DATA_COLOR, MODE_TITLE, NO_SNAP_COLOR, SCALE_LABELS, SHADE_COLORS, type ShadeMode } from "@/lib/shading";
 
-export function ShadeLegend({ mode, scenario, changed = 0, className }: { mode: ShadeMode; scenario?: "add" | "close" | null; changed?: number; className?: string }) {
+/** "Scenario: 2 stores added, 3 closed" (counts of the whole scenario) */
+export function scenarioLabel({ added, closed }: { added: number; closed: number }): string {
+  const stores = (n: number) => `${n} store${n === 1 ? "" : "s"}`;
+  if (added && closed) return `Scenario: ${stores(added)} added, ${closed} closed`;
+  return added ? `Scenario: ${stores(added)} added` : `Scenario: ${stores(closed)} closed`;
+}
+
+export function ShadeLegend({ mode, scenario, changed = 0, className }: { mode: ShadeMode; scenario?: { added: number; closed: number } | null; changed?: number; className?: string }) {
   return (
     <div className={`border border-ink bg-paper-light px-3 py-2 ${className ?? ""}`}>
       {scenario && (
         <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="label-mono border-2 border-ink bg-lowers px-2 py-0.5 font-medium">Scenario: 1 store {scenario === "add" ? "added" : "closed"}</p>
+          <p className="label-mono border-2 border-ink bg-lowers px-2 py-0.5 font-medium" data-scenario-label>{scenarioLabel(scenario)}</p>
           <p className="text-xs">
             {mode !== "desert" ? "Switch to “Food desert” to see coverage change." : changed ? `${changed} tract${changed === 1 ? "" : "s"} re-shaded. Reset restores ${SCORE_DATE}.` : "No tract’s share changes."}
           </p>
