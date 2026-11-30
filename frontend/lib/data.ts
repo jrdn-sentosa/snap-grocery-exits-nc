@@ -58,20 +58,36 @@ const yearMetaR = perYear((y) => once<YearMeta>(`${yearDir(y)}/meta.json`));
 /** 2022-2024 only: whether each store lost SNAP within 12 months (src/site/04_export_outcomes.py). Other years resolve to null. */
 const outcomesR = perYear((y) => (OUTCOME_YEARS.includes(y) ? once<OutcomesFile>(`${yearDir(y)}/outcomes.json`) : Promise.resolve(null)));
 
-/** High-risk count and high-risk-with-gap count per year, from the live scores of all five years. */
+/** Per year, from the live scores of all five years: high-risk stores, and stores that would leave a gap if they closed (next SNAP grocery more
+ *  than 1.00 mile away, rounded to two decimals: lib/format.isGap) broken down by predicted risk level. Unscored gap stores are counted apart. */
+export interface GapByTier {
+  total: number;
+  high: number;
+  medium: number;
+  low: number;
+  unscored: number;
+}
 export interface YearSummary {
   year: Year;
   high: number;
-  highGap: number;
+  gap: GapByTier;
   scored: number;
 }
 const trendR = createResource<YearSummary[]>(({ onSlow }) =>
   Promise.all(
     YEARS.map(async (year) => {
       const [stores, scores] = await Promise.all([storesOf(year), scoresOf(year, onSlow)]);
-      const high = stores.filter((s) => scores.get(s.record_id)?.tier === "high");
-      const gap = (m: number | null) => m != null && Math.round(m * 100) / 100 > 1;   // the site's gap rule (lib/format.isGap)
-      return { year, high: high.length, highGap: high.filter((s) => gap(s.context.dist_next_grocery_mi)).length, scored: scores.size };
+      const isGap = (m: number | null) => m != null && Math.round(m * 100) / 100 > 1;   // the site's gap rule (lib/format.isGap)
+      const gapStores = stores.filter((s) => isGap(s.context.dist_next_grocery_mi));
+      const tierOf = (id: string) => scores.get(id)?.tier;
+      const gap: GapByTier = {
+        total: gapStores.length,
+        high: gapStores.filter((s) => tierOf(s.record_id) === "high").length,
+        medium: gapStores.filter((s) => tierOf(s.record_id) === "medium").length,
+        low: gapStores.filter((s) => tierOf(s.record_id) === "low").length,
+        unscored: gapStores.filter((s) => !tierOf(s.record_id)).length,
+      };
+      return { year, high: stores.filter((s) => tierOf(s.record_id) === "high").length, gap, scored: scores.size };
     }),
   ),
 );

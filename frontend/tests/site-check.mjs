@@ -28,7 +28,7 @@ const FORECAST = "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes no
 const BANNED = ["Jan 1, 2024", "2018–2022", "ACS 2018", "exits within 1 mile in 2023", "already passed", "not a forecast"];   // compared case-insensitively
 const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
 // the outreach table (the trend chart's own table view sits in a closed <details> earlier on the page)
-const OUTREACH_TABLE = "div.overflow-x-auto table";
+const OUTREACH_TABLE = "div.overflow-x-auto.border-t-2 table";
 const OUTREACH_ROWS = `${OUTREACH_TABLE} tbody tr`;
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const axeSrc = fs.readFileSync(AXE, "utf8");
@@ -127,6 +127,25 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     ok(/Risk levels, \d{4}\s*High \d+ · Medium \d+ · Low \d+/i.test(text), `${L}: tier counts shown`);   // the label is uppercased by CSS
     const svgLabel = (await page.locator("figure svg[role=img]").first().getAttribute("aria-label")) ?? "";
     ok([2022, 2023, 2024, 2025, 2026].every((k) => svgLabel.includes(`${k}:`)), `${L}: trend chart covers 2022-2026`);
+    if (y === 2026) {
+      // the chart's table view, its svg label, the sentence under it and the hover tooltip must carry the same numbers
+      const fig = page.locator("figure").filter({ has: page.locator("svg[role=img]") }).first();
+      ok((await fig.innerText()).includes("Stores that would leave a gap if they closed"), `${L}: gap series labelled "Stores that would leave a gap if they closed"`);
+      await fig.locator("summary", { hasText: "Show as a table" }).click();
+      const trows = (await fig.locator("table tbody tr").allInnerTexts()).map((r) => r.trim().split(/\s+/).map(Number));
+      // columns: year, scored, high risk, gap all, gap high, gap medium, gap low[, not scored]
+      ok(trows.length === 5 && trows.every((r) => r[3] === r[4] + r[5] + r[6] + (r[7] ?? 0)), `${L}: table gap counts add up by risk level`);
+      ok(trows.every(([yr, , hr, all, h, m, l]) => svgLabel.includes(`${yr}: ${hr} high-risk stores; ${all} stores would leave a gap if they closed (${h} high, ${m} medium, ${l} low`)), `${L}: svg label matches the table`);
+      const n = trows.reduce((a, r) => a + r[3], 0), hsum = trows.reduce((a, r) => a + r[4], 0), ml = trows.reduce((a, r) => a + r[5] + r[6], 0);
+      const sentence = (await fig.locator("p.mt-3.text-sm").first().innerText()).trim();
+      ok(sentence.includes(`${ml} of ${n}`) && (hsum === 0 ? sentence.includes("None of the stores") : sentence.includes("rated high")), `${L}: sentence uses the table's totals (${ml} of ${n}, ${hsum} high): "${sentence}"`);
+      if (vp === "desktop") {
+        await fig.locator("svg rect[aria-hidden]").nth(2).hover();
+        const tip = (await fig.locator("div[aria-hidden=true]").filter({ hasText: "Would leave a gap" }).first().innerText()).replace(/\s+/g, " ");
+        const r = trows[2];
+        ok(tip.includes(`${r[0]}`) && tip.includes(`Would leave a gap: ${r[3]}`) && tip.includes(`High risk: ${r[4]}`) && tip.includes(`Medium risk: ${r[5]}`) && tip.includes(`Low risk: ${r[6]}`), `${L}: tooltip for ${r[0]} matches the table ("${tip}")`);
+      }
+    }
     for (const w of ["caused by", "due to", "because of"]) ok(!text.toLowerCase().includes(w), `${L}: no causal wording "${w}"`);
     await page.getByRole("button", { name: /See all [0-9]+ stores in the table/ }).click();
     await page.locator(OUTREACH_ROWS).first().waitFor({ timeout: 30000 });
