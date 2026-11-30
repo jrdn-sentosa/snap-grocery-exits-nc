@@ -23,8 +23,7 @@ ENVIRONMENT = OUT / "grocery-watch-api.postman_environment.json"
 BASE_URL = "https://jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"
 SKLEARN_VERSION = "1.9.1"
 TIER_CUTOFFS = {"low": 0.021, "high": 0.084}
-# The "year too late" request sends 2027, not the examples file's 2025: 2025 and 2026 become valid years if the API is extended to
-# the 2026 cohort (docs/plans/site_2026_cohort.md), while 2027 stays invalid.
+# The "year too late" request sends 2027 (the examples file's bad2 has used 2027 since model-v1.1 made 2025 and 2026 valid years).
 YEAR_TOO_LATE_ID, YEAR_TOO_LATE = "bad2", 2027
 
 

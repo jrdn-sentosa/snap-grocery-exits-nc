@@ -1,0 +1,111 @@
+newman
+
+SNAPshot API
+
+→ health
+  GET https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/health [200 OK, 286B, 9s]
+  √  status is 200
+  √  self_check_passed is true
+
+→ model-info
+  GET https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/model-info [200 OK, 4.8kB, 134ms]
+  √  status is 200
+  √  metadata.sklearn_version is 1.9.1
+  √  tier cutoffs are 0.021 and 0.084
+
+→ predict-good
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [200 OK, 4.34kB, 313ms]
+  √  status is 200
+  √  returns 10 predictions
+  √  ex1: probability equals expected to 6 decimals
+  √  ex1: tier is high
+  √  ex2: probability equals expected to 6 decimals
+  √  ex2: tier is high
+  √  ex3: probability equals expected to 6 decimals
+  √  ex3: tier is high
+  √  ex4: probability equals expected to 6 decimals
+  √  ex4: tier is medium
+  √  ex5: probability equals expected to 6 decimals
+  √  ex5: tier is low
+  √  ex5: low tier has an empty reasons list
+  √  ex6: probability equals expected to 6 decimals
+  √  ex6: tier is low
+  √  ex6: low tier has an empty reasons list
+  √  ex7: probability equals expected to 6 decimals
+  √  ex7: tier is low
+  √  ex7: low tier has an empty reasons list
+  √  ex8: probability equals expected to 6 decimals
+  √  ex8: tier is high
+  √  ex9: probability equals expected to 6 decimals
+  √  ex9: tier is high
+  √  ex10: probability equals expected to 6 decimals
+  √  ex10: tier is medium
+  √  every low-tier result has an empty reasons list
+
+→ predict-bad bad1: unknown store_type
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 587B, 196ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names store_type
+
+→ predict-bad bad2: cohort year after the reference range
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 396B, 201ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names year
+
+→ predict-bad bad3: cohort year before the reference range
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 402B, 202ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names year
+
+→ predict-bad bad4: required field missing (chain_size key absent)
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 1.01kB, 200ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names chain_size
+
+→ predict-bad bad5: negative store age
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 409B, 200ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names store_age_years
+
+→ predict-bad bad6: share above 1
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 398B, 200ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names pct_poverty
+
+→ predict-bad bad7: non-numeric value for a numeric field
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 412B, 203ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names n_grocery_05mi
+
+→ predict-bad bad8: null for a field that may not be null
+  POST https://jrdn-sentosa--snap-grocery-exits-api-staging.us-east.modal.run/predict [422 Unprocessable Entity, 378B, 201ms]
+  √  status is 422
+  √  status is not 500
+  √  detail[].loc names n_prior_spells_same_id
+
+┌─────────────────────────┬───────────────────┬───────────────────┐
+│                         │          executed │            failed │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              iterations │                 1 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│                requests │                11 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│            test-scripts │                11 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│      prerequest-scripts │                 0 │                 0 │
+├─────────────────────────┼───────────────────┼───────────────────┤
+│              assertions │                55 │                 0 │
+├─────────────────────────┴───────────────────┴───────────────────┤
+│ total run duration: 12s                                         │
+├─────────────────────────────────────────────────────────────────┤
+│ total data received: 10.71kB (approx)                           │
+├─────────────────────────────────────────────────────────────────┤
+│ average response time: 1009ms [min: 134ms, max: 9s, s.d.: 2.5s] │
+└─────────────────────────────────────────────────────────────────┘
