@@ -12,14 +12,16 @@ import { CloseStoreButton, Receipt, ReceiptSkeleton } from "@/components/site/re
 import { ScenarioPanel } from "@/components/site/scenario-panel";
 import { ShadeLegend } from "@/components/site/shade-legend";
 import { StoreList, TierDot } from "@/components/site/store-list";
-import { TractMap, type Overlay } from "@/components/site/tract-map";
+import { LOST_RING, TractMap, type Overlay } from "@/components/site/tract-map";
+import { LOST_LABEL, LostFilterSelect, lostMatch, type LostFilter } from "@/components/site/lost-filter";
+import { TIER_OUTCOME_LINE } from "@/lib/test-results";
 import { Skeleton } from "@/components/ui/skeleton";
 import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
 import { useSimulator } from "@/lib/simulator";
 import { YearControl } from "@/components/site/year-control";
-import { MAP_TOOLS_YEAR, setYear, useYear, withYear, yearDate } from "@/lib/years";
+import { MAP_TOOLS_YEAR, outcomeStatus, setYear, useYear, withYear, yearDate } from "@/lib/years";
 import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
@@ -31,6 +33,10 @@ export default function Home() {
   const date = yearDate(year);
   // the food-desert layer and the what-if simulator use the Jan 1, 2026 export only; other years show a note instead
   const tools = year === MAP_TOOLS_YEAR;
+  // past years (2022-2024): what happened is known, so the list can be filtered by it and the map rings the stores that lost SNAP
+  const pastYear = outcomeStatus(year) === "known";
+  const [chosenLost, setLost] = useState<LostFilter>("all");
+  const lost: LostFilter = pastYear ? chosenLost : "all";
   const { rows, stores, scores, meta, info, yearMeta } = useRows(year);
   const acsYears = yearMeta.data?.acs.vintage.replace("-", "–");
   const tracts = useTracts();
@@ -107,15 +113,19 @@ export default function Home() {
   const q = query.trim().toLowerCase();
   const filtered = useMemo(
     () =>
-      rows.filter(({ store, pred }) => {
+      rows.filter(({ store, pred, outcome }) => {
         if (typeFilter !== "all" && store.store_type !== typeFilter) return false;
         if (tierFilter === "unscored" ? !!pred : tierFilter !== "all" && pred?.tier !== tierFilter) return false;
+        if (!lostMatch({ store, pred, outcome }, lost)) return false;
         if (!q) return true;
         return [store.name, store.address, store.zip, store.city].some((v) => v?.toLowerCase().includes(q));
       }),
-    [rows, q, typeFilter, tierFilter],
+    [rows, q, typeFilter, tierFilter, lost],
   );
-  const matchIds = useMemo(() => (q || typeFilter !== "all" || tierFilter !== "all" ? new Set(filtered.map((r) => r.store.record_id)) : undefined), [filtered, q, typeFilter, tierFilter]);
+  const matchIds = useMemo(
+    () => (q || typeFilter !== "all" || tierFilter !== "all" || lost !== "all" ? new Set(filtered.map((r) => r.store.record_id)) : undefined),
+    [filtered, q, typeFilter, tierFilter, lost],
+  );
   const PREVIEW = 24; // the list starts short; searching or filtering shows every match
   const shown = expanded || matchIds ? filtered : filtered.slice(0, PREVIEW);
   const selected = rows.find((r) => r.store.record_id === selectedId);
@@ -172,6 +182,7 @@ export default function Home() {
               setPicked(null);
             }}
           />
+          {pastYear && <p className="mt-2 max-w-3xl text-sm text-ink-2">{TIER_OUTCOME_LINE}</p>}
 
           {(scores.slow || info.slow) && <div className="mt-4"><WakingNotice /></div>}
           {scores.error && (
@@ -291,6 +302,7 @@ export default function Home() {
                           : undefined
                       }
                       className="h-full w-full"
+                      showOutcome={pastYear}
                     />
                   ) : tracts.error ? (
                     <p role="alert" className="p-6 text-tomato">
@@ -317,6 +329,11 @@ export default function Home() {
                   <span className="flex items-center gap-1.5">
                     <span aria-hidden className="inline-block size-3.5 rounded-full border-2 border-dashed border-ink" /> 1 mile from the selected or added store
                   </span>
+                  {pastYear && (
+                    <span className="flex items-center gap-1.5" data-legend-lost>
+                      <span aria-hidden className="inline-block size-4 rounded-full border-[2.5px] bg-paper-light" style={{ borderColor: LOST_RING }} /> {LOST_LABEL}
+                    </span>
+                  )}
                   {overlay && (
                     <span className="flex items-center gap-1.5">
                       <span aria-hidden className={`inline-block size-3.5 border-[3px] ${overlay.tone === "lost" ? "border-[#2d1a57]" : "border-[#064e48]"}`} />
@@ -377,7 +394,7 @@ export default function Home() {
               </p>
               <CalibrationNote className="mt-1 max-w-xl" />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <select aria-label="Store type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="min-h-11 rounded-md border border-rule bg-paper-light px-2 text-sm">
                 <option value="all">All store types</option>
                 {TYPE_ORDER.map((t) => (
@@ -393,10 +410,11 @@ export default function Home() {
                 <option value="low">Low</option>
                 <option value="unscored">Not scored</option>
               </select>
+              {pastYear && <LostFilterSelect value={chosenLost} onChange={setLost} />}
             </div>
           </div>
           <div className="mt-3 border-t-2 border-ink">
-            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} action={tools ? closeButton : undefined} />
+            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} action={tools ? closeButton : undefined} showOutcome={pastYear} />
           </div>
           {shown.length < filtered.length && (
             <button type="button" onClick={() => setExpanded(true)} className="mt-4 min-h-11 rounded-md border border-rule bg-paper-light px-4 text-sm hover:bg-paper">

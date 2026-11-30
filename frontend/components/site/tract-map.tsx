@@ -47,9 +47,14 @@ interface Props {
   shifts?: TractShift[];
   /** when set, the next click on the map picks a spot instead of selecting a store */
   onPlace?: (at: LonLat) => void;
+  /** past years (2022-2024): ring the stores that lost SNAP within 12 months */
+  showOutcome?: boolean;
 }
 
-export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, className, overlay, shifts, onPlace }: Props) {
+/** ring around a store that lost SNAP within 12 months (past years only; the what-if overlay that uses this purple is 2026-only) */
+export const LOST_RING = "#4b2e83";
+
+export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, className, overlay, shifts, onPlace, showOutcome }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
@@ -194,6 +199,12 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
             const isSel = r.store.record_id === selectedId;
             return (
               <g key={r.store.record_id} opacity={dim ? 0.25 : 1}>
+              {showOutcome && r.outcome === 1 && (
+                <>
+                  <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 6) / Math.sqrt(t.k)} fill="none" stroke="#fffdf7" strokeWidth={5 / Math.sqrt(t.k)} aria-hidden />
+                  <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 6) / Math.sqrt(t.k)} fill="none" stroke={LOST_RING} strokeWidth={2.5 / Math.sqrt(t.k)} onClick={() => pick(r.store.record_id)} className="cursor-pointer" data-lost aria-hidden />
+                </>
+              )}
               <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => pick(r.store.record_id)} className="cursor-pointer" aria-hidden />
               <circle
                 cx={x}

@@ -28,3 +28,8 @@ export const TEST = {
   },
   smallIndependent: { storeYearShare: 0.099, exitShare: 0.427, flags: 141, flagged: 150, flagShare: 0.94, falsePositives: 118, nonExits: 565, fpr: 0.209 },
 } as const;
+
+const pct1 = (r: number) => `${(r * 100).toFixed(1)}%`;
+const tierRate = (t: "low" | "medium" | "high") => TEST.tiers.find((x) => x.tier === t)!.rate;
+/** Shown with the past-year outcomes (year control, 2022-2024): the official pooled tier rates of the single test, nothing new computed. */
+export const TIER_OUTCOME_LINE = `In the ${TEST.years} test, ${pct1(tierRate("high"))} of high-risk stores lost SNAP within a year, versus ${pct1(tierRate("medium"))} of medium and ${pct1(tierRate("low"))} of low. Risk levels are likelihoods, not yes/no predictions.`;
