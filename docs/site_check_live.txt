@@ -1,0 +1,147 @@
+site https://snap-grocery-exits-nc.vercel.app  api jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run
+PASS  [desktop] /: forecast line present
+PASS  [desktop] /: late-2025 data caveat present
+PASS  [desktop] /: no "Jan 1, 2024"
+PASS  [desktop] /: no "2018–2022"
+PASS  [desktop] /: no "ACS 2018"
+PASS  [desktop] /: no "exits within 1 mile in 2023"
+PASS  [desktop] /: no "already passed"
+PASS  [desktop] /: no "not a forecast"
+PASS  [desktop] /: store list rendered with scores (24 buttons)
+PASS  [desktop] /: receipt shows the 2026 forecast header
+PASS  [desktop] /: what-if scenario dated Jan 1, 2026
+PASS  [desktop] / (scenario open): axe violations 0
+PASS  [desktop] /: axe violations 0
+PASS  [desktop] /: console errors 0
+PASS  [desktop] /: HTTP errors 0
+PASS  [desktop] /highest-risk: forecast line present
+PASS  [desktop] /highest-risk: late-2025 data caveat present
+PASS  [desktop] /highest-risk: no "Jan 1, 2024"
+PASS  [desktop] /highest-risk: no "2018–2022"
+PASS  [desktop] /highest-risk: no "ACS 2018"
+PASS  [desktop] /highest-risk: no "exits within 1 mile in 2023"
+PASS  [desktop] /highest-risk: no "already passed"
+PASS  [desktop] /highest-risk: no "not a forecast"
+PASS  [desktop] /highest-risk: top-10 shelves rendered
+PASS  [desktop] /highest-risk: ranked table has 25 rows
+PASS  [desktop] /highest-risk: CSV file name snapshot-outreach-list-2026.csv
+PASS  [desktop] /highest-risk: CSV rows dated 2026-01-01 with the forecast note
+PASS  [desktop] /highest-risk: ACS 2019–2023 label
+PASS  [desktop] /highest-risk: axe violations 0
+PASS  [desktop] /highest-risk: console errors 0
+PASS  [desktop] /highest-risk: HTTP errors 0
+PASS  [desktop] /check: forecast line present
+PASS  [desktop] /check: late-2025 data caveat present
+PASS  [desktop] /check: no "Jan 1, 2024"
+PASS  [desktop] /check: no "2018–2022"
+PASS  [desktop] /check: no "ACS 2018"
+PASS  [desktop] /check: no "exits within 1 mile in 2023"
+PASS  [desktop] /check: no "already passed"
+PASS  [desktop] /check: no "not a forecast"
+PASS  [desktop] /check: Check returns a scored estimate
+PASS  [desktop] /check: ACS 2019–2023 label
+PASS  [desktop] /check: axe violations 0
+PASS  [desktop] /check: console errors 0
+PASS  [desktop] /check: HTTP errors 0
+PASS  [desktop] /how-it-works: forecast line present
+PASS  [desktop] /how-it-works: late-2025 data caveat present
+PASS  [desktop] /how-it-works: no "Jan 1, 2024"
+PASS  [desktop] /how-it-works: no "2018–2022"
+PASS  [desktop] /how-it-works: no "ACS 2018"
+PASS  [desktop] /how-it-works: no "exits within 1 mile in 2023"
+PASS  [desktop] /how-it-works: no "already passed"
+PASS  [desktop] /how-it-works: no "not a forecast"
+PASS  [desktop] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.102)
+PASS  [desktop] /how-it-works: limits card for the 2026 forecast
+PASS  [desktop] /how-it-works: stocking note says Feb 11, 2027, after the 2026 window
+PASS  [desktop] /how-it-works: axe violations 0
+PASS  [desktop] /how-it-works: console errors 0
+PASS  [desktop] /how-it-works: HTTP errors 0
+PASS  [desktop] /help: forecast line present
+PASS  [desktop] /help: late-2025 data caveat present
+PASS  [desktop] /help: no "Jan 1, 2024"
+PASS  [desktop] /help: no "2018–2022"
+PASS  [desktop] /help: no "ACS 2018"
+PASS  [desktop] /help: no "exits within 1 mile in 2023"
+PASS  [desktop] /help: no "already passed"
+PASS  [desktop] /help: no "not a forecast"
+PASS  [desktop] /help: axe violations 0
+PASS  [desktop] /help: console errors 0
+PASS  [desktop] /help: HTTP errors 0
+PASS  [desktop] first Tab focuses the skip link
+PASS  [desktop] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
+PASS  [desktop] all 11 API responses < 400
+PASS  [desktop] meta.json score_year 2026, ACS 2019-2023
+PASS  [phone] /: forecast line present
+PASS  [phone] /: late-2025 data caveat present
+PASS  [phone] /: no "Jan 1, 2024"
+PASS  [phone] /: no "2018–2022"
+PASS  [phone] /: no "ACS 2018"
+PASS  [phone] /: no "exits within 1 mile in 2023"
+PASS  [phone] /: no "already passed"
+PASS  [phone] /: no "not a forecast"
+PASS  [phone] /: store list rendered with scores (24 buttons)
+PASS  [phone] /: receipt shows the 2026 forecast header
+PASS  [phone] /: what-if scenario dated Jan 1, 2026
+PASS  [phone] / (scenario open): axe violations 0
+PASS  [phone] /: axe violations 0
+PASS  [phone] /: console errors 0
+PASS  [phone] /: HTTP errors 0
+PASS  [phone] /highest-risk: forecast line present
+PASS  [phone] /highest-risk: late-2025 data caveat present
+PASS  [phone] /highest-risk: no "Jan 1, 2024"
+PASS  [phone] /highest-risk: no "2018–2022"
+PASS  [phone] /highest-risk: no "ACS 2018"
+PASS  [phone] /highest-risk: no "exits within 1 mile in 2023"
+PASS  [phone] /highest-risk: no "already passed"
+PASS  [phone] /highest-risk: no "not a forecast"
+PASS  [phone] /highest-risk: top-10 shelves rendered
+PASS  [phone] /highest-risk: ranked table has 25 rows
+PASS  [phone] /highest-risk: ACS 2019–2023 label
+PASS  [phone] /highest-risk: axe violations 0
+PASS  [phone] /highest-risk: console errors 0
+PASS  [phone] /highest-risk: HTTP errors 0
+PASS  [phone] /check: forecast line present
+PASS  [phone] /check: late-2025 data caveat present
+PASS  [phone] /check: no "Jan 1, 2024"
+PASS  [phone] /check: no "2018–2022"
+PASS  [phone] /check: no "ACS 2018"
+PASS  [phone] /check: no "exits within 1 mile in 2023"
+PASS  [phone] /check: no "already passed"
+PASS  [phone] /check: no "not a forecast"
+PASS  [phone] /check: Check returns a scored estimate
+PASS  [phone] /check: ACS 2019–2023 label
+PASS  [phone] /check: axe violations 0
+PASS  [phone] /check: console errors 0
+PASS  [phone] /check: HTTP errors 0
+PASS  [phone] /how-it-works: forecast line present
+PASS  [phone] /how-it-works: late-2025 data caveat present
+PASS  [phone] /how-it-works: no "Jan 1, 2024"
+PASS  [phone] /how-it-works: no "2018–2022"
+PASS  [phone] /how-it-works: no "ACS 2018"
+PASS  [phone] /how-it-works: no "exits within 1 mile in 2023"
+PASS  [phone] /how-it-works: no "already passed"
+PASS  [phone] /how-it-works: no "not a forecast"
+PASS  [phone] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.102)
+PASS  [phone] /how-it-works: limits card for the 2026 forecast
+PASS  [phone] /how-it-works: stocking note says Feb 11, 2027, after the 2026 window
+PASS  [phone] /how-it-works: axe violations 0
+PASS  [phone] /how-it-works: console errors 0
+PASS  [phone] /how-it-works: HTTP errors 0
+PASS  [phone] /help: forecast line present
+PASS  [phone] /help: late-2025 data caveat present
+PASS  [phone] /help: no "Jan 1, 2024"
+PASS  [phone] /help: no "2018–2022"
+PASS  [phone] /help: no "ACS 2018"
+PASS  [phone] /help: no "exits within 1 mile in 2023"
+PASS  [phone] /help: no "already passed"
+PASS  [phone] /help: no "not a forecast"
+PASS  [phone] /help: axe violations 0
+PASS  [phone] /help: console errors 0
+PASS  [phone] /help: HTTP errors 0
+PASS  [phone] first Tab focuses the skip link
+PASS  [phone] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
+PASS  [phone] all 11 API responses < 400
+PASS  [phone] meta.json score_year 2026, ACS 2019-2023
+
+ALL PASSED
