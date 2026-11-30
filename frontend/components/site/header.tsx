@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MapPin, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { SCORE_DATE_LABEL } from "@/lib/site";
+import { useShownYear } from "@/components/site/forecast-band";
+import { outcomeStatus, yearDate } from "@/lib/years";
 
 export const NAV = [
   { href: "/", label: "Store map" },
@@ -17,6 +18,8 @@ export const NAV = [
 export function Header() {
   const path = usePathname();
   const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const year = useShownYear();
+  const SCORE_DATE_LABEL = `${outcomeStatus(year) === "not_yet" ? "Forecast" : "Scores"} · ${yearDate(year)}`;
   return (
     <header className="no-print border-b-2 border-ink bg-paper">
       <div className="mx-auto flex max-w-[1440px] items-center gap-6 px-4 py-3 md:px-5">

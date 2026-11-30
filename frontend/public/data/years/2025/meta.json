@@ -1,0 +1,16 @@
+{
+ "score_year": 2025,
+ "scored_on": "2025-01-01",
+ "stores_only": true,
+ "generated_by": "src/site/01_export_site_data.py --stores-only",
+ "acs": {
+  "vintage": "2019-2023",
+  "release_date": "2024-12-12",
+  "tract_geography": "2020"
+ },
+ "counts": {
+  "stores_statewide": 2172,
+  "stores_mecklenburg": 230,
+  "stores_scorable": 230
+ }
+}

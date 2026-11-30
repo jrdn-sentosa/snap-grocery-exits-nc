@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Row } from "@/lib/derived";
 import { GAP_MILES, isGap, TIER_LABEL, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct, fmtRate, titleCase } from "@/lib/format";
-import { ACS_YEARS, SCORE_DATE } from "@/lib/site";
+import { ACS_YEARS } from "@/lib/site";
 import type { Tier } from "@/lib/types";
+import { DEFAULT_YEAR, MAP_TOOLS_YEAR, outcomeStatus, withYear, yearDate, type Year } from "@/lib/years";
 
 const STAMP: Record<Tier, string> = {
   high: "border-tomato text-tomato",
@@ -69,8 +70,10 @@ export function ReceiptSkeleton() {
   );
 }
 
-export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresLoading?: boolean; closeAction?: React.ReactNode }) {
-  const { store, pred, pct, typical } = row;
+export function Receipt({ row, scoresLoading, closeAction, year = DEFAULT_YEAR, acsYears = ACS_YEARS }: { row: Row; scoresLoading?: boolean; closeAction?: React.ReactNode; year?: Year; acsYears?: string }) {
+  const { store, pred, pct, typical, outcome } = row;
+  const status = outcomeStatus(year);
+  const date = yearDate(year);
   const c = store.context;
   const dist = c.dist_next_grocery_mi;
   const gap = isGap(dist);
@@ -80,7 +83,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(`${location.origin}/?store=${store.record_id}`);
+      await navigator.clipboard.writeText(`${location.origin}${withYear(`/?store=${store.record_id}`, year)}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -93,7 +96,13 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
       <article key={store.record_id} className="soft-appear print-receipt relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label={`Risk check for ${displayName(store.name)}`}>
         <header className="text-center">
           <p className="label-mono font-medium">SNAPshot · Charlotte</p>
-          <p className="label-mono mt-1 text-ink-2">SNAP risk forecast · {SCORE_DATE} · outcome not yet known</p>
+          <p className="label-mono mt-1 text-ink-2">
+            {status === "not_yet"
+              ? `SNAP risk forecast · ${date} · outcome not yet known`
+              : status === "incomplete"
+                ? `SNAP risk check · ${date} · outcome not fully known (late-2025 records incomplete)`
+                : `SNAP risk check · ${date} · outcome known`}
+          </p>
         </header>
         <hr className="my-4 border-dashed border-rule" />
         <h2 className="font-mono text-[0.9375rem] font-medium uppercase leading-snug">{displayName(store.name)}</h2>
@@ -129,6 +138,17 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
           </p>
         )}
 
+        {status === "known" && (
+          <>
+            <hr className="my-4 border-dashed border-rule" />
+            <p className="label-mono">What happened</p>
+            <div className="mt-2">
+              <Line label="Lost SNAP within 12 months" value={outcome === 1 ? "Yes" : outcome === 0 ? "No" : "—"} />
+            </div>
+            <p className="mt-2 text-xs leading-snug text-ink-2">Within the 12 months after {date}. An ownership change is not counted as losing SNAP.</p>
+          </>
+        )}
+
         <hr className="my-4 border-dashed border-rule" />
         <p className="label-mono">If it stopped taking SNAP</p>
         <div className="mt-2 space-y-1">
@@ -142,7 +162,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
             : gap
               ? `The next SNAP grocery is more than ${GAP_MILES} mile away, so neighbors without a car could be left without a store they can reach.`
               : `Another SNAP grocery is within ${GAP_MILES} mile, so most neighbors would still have a store nearby.`}{" "}
-          Household counts are for the whole census tract (ACS {ACS_YEARS}), not just this store’s customers.
+          Household counts are for the whole census tract (ACS {acsYears}), not just this store’s customers.
         </p>
 
         {pred && (
@@ -156,7 +176,9 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
         <Barcode value={store.record_id} className="mx-auto mt-4 h-10 w-40" />
         <p className="mt-1 text-center font-mono text-sm tracking-[0.3em]">{store.record_id}</p>
         <p className="label-mono text-center text-ink-2">USDA SNAP record ID</p>
-        <p className="label-mono mt-4 text-center text-[0.625rem] text-ink-2">Statistical estimate · outcome not yet known</p>
+        <p className="label-mono mt-4 text-center text-[0.625rem] text-ink-2">
+          Statistical estimate · {status === "known" ? `scores as of ${date}` : status === "incomplete" ? "outcome not fully known" : "outcome not yet known"}
+        </p>
         <div
           aria-hidden
           className="absolute inset-x-0 -bottom-2 h-2 bg-[linear-gradient(135deg,var(--paper-light)_25%,transparent_25%),linear-gradient(225deg,var(--paper-light)_25%,transparent_25%)] bg-[length:10px_10px]"
@@ -176,9 +198,11 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
         <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
           <Printer aria-hidden /> Print receipt
         </Button>
-        <Link href={`/check?store=${store.record_id}`} className="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper-light px-3 text-sm hover:bg-paper">
-          Change a detail and re-check
-        </Link>
+        {year === MAP_TOOLS_YEAR && (
+          <Link href={`/check?store=${store.record_id}`} className="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper-light px-3 text-sm hover:bg-paper">
+            Change a detail and re-check
+          </Link>
+        )}
       </div>
 
       <section className="mt-8" aria-labelledby="alts">

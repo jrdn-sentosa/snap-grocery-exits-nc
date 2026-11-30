@@ -2,9 +2,12 @@
 
 Run: uv run python src/site/00_download_county_income.py   (once; needs CENSUS_API_KEY; the 2019-2023 county file comes from src/prep/00b_download_acs_2023.py)
      uv run python src/site/01_export_site_data.py --score-year 2026     then:  uv run python src/site/02_check_export.py
---score-year picks the Jan-1 cohort shown on the site (default 2026). 2024 reads the test file (whitelist below); 2025 and 2026 read
+--score-year picks the Jan-1 cohort (default 2026). 2022-2024 read the test file (whitelist below); 2025 and 2026 read
 data/processed/store_year_{year}.parquet (src/prep/05e_cohort_features.py: Jan-1 features only, no outcome exists yet). Everything else in
 this script is the same for every score year; "2024" in the notes below stands for the score year.
+Year control (frontend/public/data/years/{year}/): `--score-year Y --out <dir> --stores-only` writes stores.json and a short meta.json only.
+The tract layer, the 1-mile coverage layer and the what-if simulator stay on the 2026 export at the root of public/data/. Each cohort's tract
+figures come from its own ACS vintage on that vintage's tract boundaries (2015-2019, used by 2022, is on 2010 tracts).
 
 Outputs
   stores.json    Mecklenburg grocery stores authorized on Jan 1, 2024: identity, address, coordinates, Record ID, the 22 API
@@ -50,9 +53,10 @@ from store_prep import FIELD_RULES  # noqa: E402  (the API's own validation rule
 from common import DATA_THROUGH, GROCERY_TYPES, INTERIM, PROCESSED, RAW, ROOT, TEST_YEARS, VAL_END_YEAR  # noqa: E402
 from acs_extra import all_vintages  # noqa: E402  (manifest.json + the 2019-2023 sidecar)
 
-OUT = ROOT / "frontend" / "public" / "data"
+OUT_DEFAULT = ROOT / "frontend" / "public" / "data"
+OUT = OUT_DEFAULT                    # set from --out in main()
 SCORE_YEAR = 2026                    # the Jan-1 cohort shown on the site; set from --score-year in main()
-SCORE_YEARS = (2024, 2025, 2026)     # 2024: test file (after D6); 2025/2026: forecast cohorts from 05e
+SCORE_YEARS = (2022, 2023, 2024, 2025, 2026)   # 2022-2024: test file (after D6); 2025/2026: forecast cohorts from 05e
 COUNTY = "MECKLENBURG"
 COUNTY_FIPS = "119"
 SHADE_YEARS = (2008, VAL_END_YEAR)   # past-exit shading uses train + validation cohorts only
@@ -69,7 +73,7 @@ API_INPUTS = ["year", "store_type", "store_age_years", "auth_date_placeholder", 
               "n_grocery_ends_1mi_prior12m", "acs_population", "pop_density_sqmi", "pct_poverty", "median_hh_income",
               "pct_no_vehicle", "pct_snap_hh", "pct_renter", "pct_age_65_plus", "unemployment_rate", "dist_other_grocery_jan1_mi"]
 # Everything the 2024 test-file read may touch. Feature and identity columns only; labels and dates are not on this list.
-TEST_COLUMNS = ["record_id", "spell_id", "county", "store_name", "latitude", "longitude", "tract_geoid_2020", "acs_vintage",
+TEST_COLUMNS = ["record_id", "spell_id", "county", "store_name", "latitude", "longitude", "tract_geoid_2010", "tract_geoid_2020", "acs_vintage",
                 "acs_tract_vintage", *[c for c in API_INPUTS if c != "year"], "year"]
 FORBIDDEN_PREFIXES = ("exit_", "qa_", "impact_", "bias_")
 
@@ -156,14 +160,18 @@ def tract_model_inputs(end_year: int, area_sqmi: pd.Series) -> pd.DataFrame:
 
 
 def main() -> None:
-    global SCORE_YEAR
+    global SCORE_YEAR, OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--score-year", type=int, default=SCORE_YEAR, choices=SCORE_YEARS, help="Jan-1 cohort shown on the site")
-    SCORE_YEAR = ap.parse_args().score_year
-    print(f"score year: {SCORE_YEAR} (Jan 1, {SCORE_YEAR} cohort)")
+    ap.add_argument("--out", default=str(OUT_DEFAULT), help="output folder (default frontend/public/data)")
+    ap.add_argument("--stores-only", action="store_true", help="write stores.json and a short meta.json only (the year control's past/other years)")
+    args = ap.parse_args()
+    SCORE_YEAR, OUT, stores_only = args.score_year, Path(args.out), args.stores_only
+    print(f"score year: {SCORE_YEAR} (Jan 1, {SCORE_YEAR} cohort) -> {OUT}{' (stores only)' if stores_only else ''}")
     OUT.mkdir(parents=True, exist_ok=True)
     acs_end, acs_info = acs_vintage_for(SCORE_YEAR)
-    assert acs_info["tract_geography"] == "2020", acs_info
+    geo = acs_info["tract_geography"]               # "2010" for the 2015-2019 vintage (cohort 2022), else "2020"
+    assert stores_only or geo == "2020", f"the tract and coverage layers are drawn on 2020 tracts: {acs_info}"
     acs = tract_acs(acs_end)
 
     # ------------------------------------------------------------------------------------------------ 2024 stores (statewide read)
@@ -226,8 +234,9 @@ def main() -> None:
     # ------------------------------------------------------------------------------------------------------------- stores.json
     stores = []
     for _, r in meck.sort_values("record_id").iterrows():
-        geoid = clean(r["tract_geoid_2020"])
-        a = acs.loc[geoid] if geoid in acs.index else None
+        geoid = clean(r["tract_geoid_2020"])            # map polygon (2020 tracts)
+        acs_geoid = clean(r[f"tract_geoid_{geo}"])       # the ACS vintage's own tract boundaries
+        a = acs.loc[acs_geoid] if acs_geoid in acs.index else None
         inputs = {k: clean(r[k]) for k in API_INPUTS}
         for k in API_INPUTS:                      # ints and the 0/1 flag go out as JSON integers (the API's types), never true/false
             if inputs[k] is not None and FIELD_RULES[k]["kind"] in ("int", "binary"):
@@ -256,6 +265,13 @@ def main() -> None:
         })
     (OUT / "stores.json").write_text(json.dumps({"score_year": SCORE_YEAR, "scored_on": f"{SCORE_YEAR}-01-01", "stores": stores}, separators=(",", ":")), encoding="utf-8")
     print(f"stores.json: {len(stores)} stores, {sum(not x['scorable'] for x in stores)} not scorable: {[(x['record_id'], x['unscorable_reason']) for x in stores if not x['scorable']]}")
+    if stores_only:
+        short = {"score_year": SCORE_YEAR, "scored_on": f"{SCORE_YEAR}-01-01", "stores_only": True, "generated_by": "src/site/01_export_site_data.py --stores-only",
+                 "acs": {"vintage": acs_info["label"], "release_date": acs_info["release_date"], "tract_geography": geo},
+                 "counts": {"stores_statewide": n_state, "stores_mecklenburg": len(stores), "stores_scorable": sum(x["scorable"] for x in stores)}}
+        (OUT / "meta.json").write_text(json.dumps(short, indent=1), encoding="utf-8")
+        print(f"meta.json (stores only): {short['counts']}")
+        return
 
     # --------------------------------------------------------------------- past-exit shading + rates (train + validation ONLY)
     tv = pq.read_table(PROCESSED / "store_year_trainval.parquet",

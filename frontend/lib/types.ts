@@ -102,6 +102,23 @@ export interface StoresFile {
   stores: Store[];
 }
 
+/** public/data/years/<year>/meta.json (stores-only export) and the root meta.json share these fields */
+export interface YearMeta {
+  score_year: number;
+  scored_on: string;
+  stores_only?: boolean;
+  acs: { vintage: string; release_date: string; tract_geography: string };
+  counts: { stores_statewide: number; stores_mecklenburg: number; stores_scorable: number };
+}
+
+/** public/data/years/<2022-2024>/outcomes.json: 1 = lost SNAP authorization within 12 months of Jan 1 (exit_12m), 0 = did not */
+export interface OutcomesFile {
+  year: number;
+  label: "exit_12m";
+  definition: string;
+  outcomes: Record<string, 0 | 1>;
+}
+
 export type ShadeStatus = "ok" | "low_data" | "none";
 
 export interface TractProps {

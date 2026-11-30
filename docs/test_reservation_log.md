@@ -81,3 +81,12 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
   `src/model/10_bundle_v1_1.py` reads `year`, the 20 inputs and `dist_other_grocery_jan1_mi` of all 2012-2024 rows to prove model-v1.1 scores them bit-identically to model-v1.
 - **What was not read:** no `exit_*`, `qa_*`, `impact_*` or `bias_*` column; no outcome count, rate or plot. No label exists for 2025 or 2026, and none was computed.
 - **Use:** display and scoring only. The trees model, its settings and the tier cutoffs are those of model-v1; the 2022-2024 results remain the single evaluation.
+
+### 2026-11-30: per-store 2022-2024 outcomes for the website's year control (after the evaluation; branch feature/year-slider)
+- **What was read:** `src/site/04_export_outcomes.py` opens `data/processed/store_year_test.parquet` with `columns=["record_id", "year", "county", "exit_12m"]`
+  only and writes `frontend/public/data/years/{2022,2023,2024}/outcomes.json`: one 0/1 per Mecklenburg store shown for that year (lost SNAP within 12 months,
+  the primary label). `01_export_site_data.py --stores-only` also read the 2022 and 2023 Jan-1 feature rows (the same whitelist as 2024).
+- **What was not read or computed:** no strict label, batch flag, end date, `qa_*`, `impact_*` or `bias_*` column; no count, rate, plot or other summary of
+  outcomes. The site shows the yes/no beside each store and nothing aggregated; 2025 and 2026 get no outcome file (asserted).
+- **Why:** approved by the project owner on 2026-11-30. The single planned evaluation already ran (2026-11-28) and its predictions are published, so
+  this does not spend an unseen test set. The model, settings, tiers and labels are unchanged; nothing here feeds back into them.

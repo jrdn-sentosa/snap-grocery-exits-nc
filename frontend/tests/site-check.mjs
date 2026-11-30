@@ -27,6 +27,9 @@ const AXE = arg("axe", path.join(here, "..", "node_modules", "axe-core", "axe.mi
 const FORECAST = "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known.";
 const BANNED = ["Jan 1, 2024", "2018–2022", "ACS 2018", "exits within 1 mile in 2023", "already passed", "not a forecast"];   // compared case-insensitively
 const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
+// the outreach table (the trend chart's own table view sits in a closed <details> earlier on the page)
+const OUTREACH_TABLE = "div.overflow-x-auto table";
+const OUTREACH_ROWS = `${OUTREACH_TABLE} tbody tr`;
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const axeSrc = fs.readFileSync(AXE, "utf8");
 const failures = [];
@@ -82,7 +85,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
       await page.getByText("Shelf 1 · Ranks 1–5").first().waitFor({ timeout: 60000 });
       ok(true, `${L}: top-10 shelves rendered`);
       await page.getByRole("button", { name: /See all [0-9]+ stores in the table/ }).click();
-      const rows = page.locator("table tbody tr");
+      const rows = page.locator(OUTREACH_ROWS);
       await rows.first().waitFor({ timeout: 30000 });
       ok((await rows.count()) > 0, `${L}: ranked table has ${await rows.count()} rows`);
       if (vp === "desktop") {
@@ -104,13 +107,72 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     if (p === "/how-it-works") {
       ok(text.includes("2022–2024") && text.includes("0.102"), `${L}: 2022–2024 test results still shown (PR-AUC 0.102)`);
       ok(text.includes("Predictions for 2026, outcomes not yet known"), `${L}: limits card for the 2026 forecast`);
-      ok(text.includes("Feb 11, 2027") && text.includes("after the 2026 window"), `${L}: stocking note says Feb 11, 2027, after the 2026 window`);
+      ok(text.includes("Feb 11, 2027") && text.includes("after the 2026 window, the latest year scored"), `${L}: stocking note says Feb 11, 2027, after the 2026 window`);
     }
     if (p === "/check" || p === "/highest-risk") ok(text.includes("ACS 2019–2023"), `${L}: ACS 2019–2023 label`);
     await axe(page, L);
     ok(consoleErrors.length === 0, `${L}: console errors ${consoleErrors.length}${consoleErrors.length ? " " + JSON.stringify(consoleErrors.slice(0, 3)) : ""}`);
     ok(badResponses.length === 0, `${L}: HTTP errors ${badResponses.length}${badResponses.length ? " " + JSON.stringify(badResponses.slice(0, 3)) : ""}`);
   }
+  // ---------------------------------------------------------------- year control (?year=2022-2026; default 2026)
+  for (const y of [2022, 2023, 2025, 2026]) {
+    const L = `[${vp}] /highest-risk?year=${y}`;
+    consoleErrors.length = 0; badResponses.length = 0;
+    await page.goto(ORIGIN + (y === 2026 ? "/highest-risk" : `/highest-risk?year=${y}`), { waitUntil: "networkidle", timeout: 90000 });
+    await page.getByText("Shelf 1 · Ranks 1–5").first().waitFor({ timeout: 90000 });
+    await page.locator("figure svg[role=img]").first().waitFor({ timeout: 90000 });
+    const text = await page.locator("body").innerText();
+    ok(text.includes(`Predictions for ${y} (stores open on Jan 1, ${y})`), `${L}: band and text name the year`);
+    ok((await page.getByRole("group", { name: /^Year/ }).getByRole("button", { name: String(y) }).getAttribute("aria-pressed")) === "true", `${L}: year button pressed`);
+    ok(/Risk levels, \d{4}\s*High \d+ · Medium \d+ · Low \d+/i.test(text), `${L}: tier counts shown`);   // the label is uppercased by CSS
+    const svgLabel = (await page.locator("figure svg[role=img]").first().getAttribute("aria-label")) ?? "";
+    ok([2022, 2023, 2024, 2025, 2026].every((k) => svgLabel.includes(`${k}:`)), `${L}: trend chart covers 2022-2026`);
+    for (const w of ["caused by", "due to", "because of"]) ok(!text.toLowerCase().includes(w), `${L}: no causal wording "${w}"`);
+    await page.getByRole("button", { name: /See all [0-9]+ stores in the table/ }).click();
+    await page.locator(OUTREACH_ROWS).first().waitFor({ timeout: 30000 });
+    const heads = await page.locator(`${OUTREACH_TABLE} thead th`).allInnerTexts();
+    const col = (name) => heads.findIndex((h) => h.toLowerCase().includes(name.toLowerCase()));
+    const cells = async (i) => (await page.locator(`${OUTREACH_ROWS} td:nth-child(${i + 1})`).allInnerTexts()).map((t) => t.trim());
+    const outcomeCells = await cells(col("Lost SNAP within 12 months"));
+    if (y <= 2024) ok(outcomeCells.length > 0 && outcomeCells.every((t) => t === "Yes" || t === "No"), `${L}: outcome column is Yes/No for every row (${outcomeCells.length} rows)`);
+    if (y === 2025) ok(outcomeCells.every((t) => t === "Not fully known") && text.includes("Outcome not fully known (late-2025 records incomplete)"), `${L}: 2025 outcome not fully known`);
+    if (y === 2026) ok(outcomeCells.every((t) => t === "Not yet known") && text.includes("Outcomes not yet known"), `${L}: 2026 outcome not yet known`);
+    if (y === 2022) ok(col("Change from") === -1, `${L}: no change column for the first year`);
+    else {
+      const ch = await cells(col(`Change from ${y - 1}`));
+      ok(ch.length > 0 && ch.every((t) => ["New store", "New to high risk", "Moved up", "Moved down", "No change", "—"].includes(t)), `${L}: change column vs ${y - 1} uses the five labels`);
+      ok(text.includes("not explanations"), `${L}: change note says these are not explanations`);
+    }
+    if (vp === "desktop" && y !== 2026) {
+      const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.getByRole("button", { name: /csv/i }).first().click()]);
+      const csv = fs.readFileSync(await dl.path(), "utf8");
+      const header = csv.split("\r\n")[0].split(",");
+      const firstRow = csv.split("\r\n")[1];
+      ok(dl.suggestedFilename() === `snapshot-outreach-list-${y}.csv` && firstRow.includes(`${y}-01-01`), `${L}: CSV ${dl.suggestedFilename()} dated ${y}-01-01`);
+      ok(header.includes("lost_snap_within_12m") && header.includes("change_from_previous_year"), `${L}: CSV has the outcome and change columns`);
+    }
+    await axe(page, `${L} (table)`);
+    ok(consoleErrors.length === 0 && badResponses.length === 0, `${L}: no console or HTTP errors ${JSON.stringify([...consoleErrors, ...badResponses].slice(0, 3))}`);
+  }
+  {
+    const L = `[${vp}] year control keeps ?year`;
+    await page.goto(ORIGIN + "/highest-risk", { waitUntil: "networkidle" });
+    await page.getByRole("group", { name: /^Year/ }).getByRole("button", { name: "2024" }).click();
+    ok(new URL(page.url()).searchParams.get("year") === "2024", `${L}: clicking 2024 sets ?year=2024 (${page.url()})`);
+    const L2 = `[${vp}] /?year=2023`;
+    await page.goto(ORIGIN + "/?year=2023", { waitUntil: "networkidle", timeout: 90000 });
+    await page.locator("button[aria-pressed]").filter({ hasText: /%/ }).first().waitFor({ timeout: 90000 });
+    ok((await page.getByRole("button", { name: "Food desert", exact: true }).count()) === 0, `${L2}: no food-desert layer`);
+    ok((await page.locator("body").innerText()).includes("use the stores open on Jan 1, 2026 only"), `${L2}: note that the map tools are 2026 only`);
+    await page.locator("button[aria-pressed]").filter({ hasText: /%/ }).first().click();
+    await page.getByText("SNAP risk check · Jan 1, 2023 · outcome known").first().waitFor({ timeout: 30000 });
+    const receipt = await page.locator("article.print-receipt").first().innerText();
+    ok(/Lost SNAP within 12 months\s*\.*\s*(Yes|No)/i.test(receipt.replace(/\n/g, " ")), `${L2}: receipt shows the year and the outcome`);
+    ok((await page.getByRole("button", { name: "What if this store closed?" }).count()) === 0, `${L2}: no what-if button`);
+    ok(new URL(page.url()).searchParams.get("year") === "2023", `${L2}: selecting a store keeps ?year=2023`);
+    await axe(page, L2);
+  }
+
   await page.goto(ORIGIN + "/", { waitUntil: "networkidle" });
   await page.keyboard.press("Tab");
   ok((await page.evaluate(() => document.activeElement?.textContent?.trim())) === "Skip to main content", `[${vp}] first Tab focuses the skip link`);

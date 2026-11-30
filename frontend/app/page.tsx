@@ -18,7 +18,8 @@ import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
 import { useSimulator } from "@/lib/simulator";
-import { SCORE_DATE } from "@/lib/site";
+import { YearControl } from "@/components/site/year-control";
+import { MAP_TOOLS_YEAR, setYear, useYear, withYear, yearDate } from "@/lib/years";
 import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
@@ -26,9 +27,15 @@ import { type ShadeMode } from "@/lib/shading";
 import type { Tier } from "@/lib/types";
 
 export default function Home() {
-  const { rows, stores, scores, meta, info } = useRows();
+  const year = useYear();
+  const date = yearDate(year);
+  // the food-desert layer and the what-if simulator use the Jan 1, 2026 export only; other years show a note instead
+  const tools = year === MAP_TOOLS_YEAR;
+  const { rows, stores, scores, meta, info, yearMeta } = useRows(year);
+  const acsYears = yearMeta.data?.acs.vintage.replace("-", "–");
   const tracts = useTracts();
-  const [mode, setMode] = useState<ShadeMode>("exits");
+  const [chosenMode, setMode] = useState<ShadeMode>("exits");
+  const mode: ShadeMode = !tools && chosenMode === "desert" ? "exits" : chosenMode;
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [tierFilter, setTierFilter] = useState("all");
@@ -44,7 +51,7 @@ export default function Home() {
   const known = (id: string | null) => (id && rows.some((r) => r.store.record_id === id) ? id : null);
   const selectedId = known(picked) ?? known(urlId) ?? (rows.find((r) => r.pred) ?? rows[0])?.store.record_id ?? null;
   const coverage = useCoverage();
-  const sim = useSimulator(rows, tracts.data, coverage.data);
+  const sim = useSimulator(tools ? rows : [], tracts.data, coverage.data);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [adding, setAdding] = useState<"closed" | "form" | "map">("closed");
   const addButton = useRef<HTMLButtonElement>(null);
@@ -94,7 +101,7 @@ export default function Home() {
   function select(id: string) {
     if (sim.scenario?.kind === "close" && sim.scenario.id !== id) sim.reset(); // the scenario belongs to the store it was run on
     setPicked(id);
-    history.replaceState(null, "", `/?store=${id}`);
+    history.replaceState(null, "", withYear(`/?store=${id}`, year));
   }
 
   const q = query.trim().toLowerCase();
@@ -155,7 +162,16 @@ export default function Home() {
           <h2 className="mt-1 font-serif text-4xl md:text-5xl">
             Pick a store, <em>see what’s at stake</em>
           </h2>
-          <p className="mt-2 max-w-xl text-ink-2">Each store’s chance of losing SNAP authorization in the 12 months after {SCORE_DATE}, and how far the next SNAP grocery is.</p>
+          <p className="mt-2 max-w-xl text-ink-2">Each store’s chance of losing SNAP authorization in the 12 months after {date}, and how far the next SNAP grocery is.</p>
+          <YearControl
+            year={year}
+            className="mt-4"
+            onChange={(y) => {
+              if (y !== MAP_TOOLS_YEAR) resetScenario();
+              setYear(y, { store: null });
+              setPicked(null);
+            }}
+          />
 
           {(scores.slow || info.slow) && <div className="mt-4"><WakingNotice /></div>}
           {scores.error && (
@@ -191,7 +207,7 @@ export default function Home() {
                     [
                       ["exits", "Past exits"],
                       ["nocar", "No-car households"],
-                      ["desert", "Food desert"],
+                      ...(tools ? ([["desert", "Food desert"]] as const) : []),
                     ] as const
                   ).map(([m, label]) => (
                     <button
@@ -207,7 +223,16 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              {!tools && (
+                <p role="note" className="mt-3 border-l-4 border-forest pl-3 text-sm text-ink-2">
+                  The food-desert layer and the what-if tools (close a store, add a store) use the stores open on {yearDate(MAP_TOOLS_YEAR)} only.{" "}
+                  <button type="button" onClick={() => setYear(MAP_TOOLS_YEAR, { store: null })} className="min-h-8 font-medium text-forest underline underline-offset-2">
+                    Switch to {MAP_TOOLS_YEAR}
+                  </button>{" "}
+                  to use them.
+                </p>
+              )}
+              <div className={`mt-3 flex flex-wrap items-center gap-2 ${tools ? "" : "hidden"}`}>
                 <button
                   ref={addButton}
                   type="button"
@@ -306,7 +331,7 @@ export default function Home() {
               {mode === "desert" && meta.data && tracts.data && (
                 <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
                   <summary className="min-h-8 cursor-pointer font-medium">
-                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on ${SCORE_DATE})`}
+                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on ${yearDate(MAP_TOOLS_YEAR)})`}
                   </summary>
                   <ul className="mt-2 divide-y divide-rule">
                     {highlighted.map((p) => (
@@ -336,7 +361,7 @@ export default function Home() {
             <aside aria-label="Selected store" className="min-w-0">
               {sim.scenario && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
               {sim.result && <ScenarioPanel result={sim.result} shifts={shifts} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
-              {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={closeButton(selected)} /> : <ReceiptSkeleton />}
+              {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={tools ? closeButton(selected) : undefined} year={year} acsYears={acsYears} /> : <ReceiptSkeleton />}
             </aside>
           </div>
         </section>
@@ -348,7 +373,7 @@ export default function Home() {
                 Stores on this map
               </h2>
               <p className="label-mono text-ink-2">
-                {filtered.length} of {rows.length} Mecklenburg grocery stores · sorted by risk{shown.length < filtered.length ? ` · showing ${shown.length}` : ""}
+                {filtered.length} of {rows.length} Mecklenburg grocery stores open on {date} · sorted by risk{shown.length < filtered.length ? ` · showing ${shown.length}` : ""}
               </p>
               <CalibrationNote className="mt-1 max-w-xl" />
             </div>
@@ -371,7 +396,7 @@ export default function Home() {
             </div>
           </div>
           <div className="mt-3 border-t-2 border-ink">
-            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} action={closeButton} />
+            <StoreList rows={shown} selectedId={selectedId} onSelect={select} loading={stores.loading} action={tools ? closeButton : undefined} />
           </div>
           {shown.length < filtered.length && (
             <button type="button" onClick={() => setExpanded(true)} className="mt-4 min-h-11 rounded-md border border-rule bg-paper-light px-4 text-sm hover:bg-paper">
@@ -381,12 +406,12 @@ export default function Home() {
           <p className="mt-6 text-sm text-ink-2">
             Search “{titleCase(query) || "…"}” matches store names, street addresses and ZIP codes. Scores come from the live model; the map shows the same stores.
           </p>
-          <Link href="/highest-risk" className="mt-3 inline-flex items-center gap-2 text-forest underline underline-offset-2">
+          <Link href={withYear("/highest-risk", year)} className="mt-3 inline-flex items-center gap-2 text-forest underline underline-offset-2">
             See highest-risk stores <ArrowRight className="size-4" aria-hidden />
           </Link>
         </section>
       </div>
-      {tracts.data && (
+      {tracts.data && tools && (
         <AddStoreDialog
           open={adding === "form"}
           draft={draft}
