@@ -27,6 +27,22 @@ In Windows PowerShell, type `curl.exe` instead of `curl`. Downloading in a brows
 
 The `pipeline.joblib` hash was fixed in [`test_evaluation_plan.md`](test_evaluation_plan.md) before the test run.
 
+### model-v1.1 (served by the API since 2026-11-30)
+
+model-v1.1 is model-v1 with income reference distributions added for the 2025 and 2026 cohorts, so the API can score the Jan 1, 2026 forecast.
+- The trees model and every 2012-2024 output are identical to model-v1 ([`bundle_v1_1.md`](bundle_v1_1.md)).
+- It goes in `models/v1.1/`.
+- It is not published as a release yet. Build it with `src/prep/00b_download_acs_2023.py`, `src/prep/05e_cohort_features.py` and
+  `src/model/10_bundle_v1_1.py` (Reproduce, in the README), then compare the hashes below.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `v1.1/pipeline.joblib` | 993,738 | `496ba8e301c7649873576eff31fac4c41cfff5521615ea3ffa6f47f62cab1d15` |
+| `v1.1/metadata.json` | 3,018 | `69407daef79db38c547f115c10f26cd1001a70e395cdf8f5d4fcc12b7d5d302d` |
+
+A rebuilt `v1.1/pipeline.joblib` records a new `v1_1_created` time, so its hash will differ; its identity proof (`10_bundle_v1_1.py`) still
+has to pass.
+
 ## Verify before loading
 
 > **A joblib file is a Python pickle: loading it can run any code inside it. Compare the SHA-256 with the table above before you load

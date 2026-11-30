@@ -4,6 +4,8 @@ import "./globals.css";
 import { Header } from "@/components/site/header";
 import { Footer } from "@/components/site/footer";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ForecastBand } from "@/components/site/forecast-band";
+import { FORECAST_NOTE } from "@/lib/site";
 
 const bagel = Bagel_Fat_One({ weight: "400", subsets: ["latin"], variable: "--font-bagel" });
 // the headline face: preloaded, and text shows in the fallback until it arrives
@@ -16,7 +18,7 @@ export const metadata: Metadata = {
   title: { default: "SNAPshot: SNAP grocery exit risk, Charlotte–Mecklenburg", template: "%s · SNAPshot" },
   applicationName: "SNAPshot",
   description:
-    "Which SNAP-authorized grocery stores in Mecklenburg County are most likely to lose SNAP authorization, and who would be left without one nearby. Scores as of Jan 1, 2024.",
+    `Which SNAP-authorized grocery stores in Mecklenburg County are most likely to lose SNAP authorization, and who would be left without one nearby. ${FORECAST_NOTE}`,
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
@@ -29,6 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to main content
           </a>
           <Header />
+          <ForecastBand />
           <main id="main" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>

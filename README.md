@@ -43,9 +43,17 @@ The rest refers to `exit_12m`:
 - **Bias (b), small independent stores** (Small Grocery Store, no other NC SNAP retailer with the same name): 9.9% of store-years and
   42.7% of exits, but 94% of flags (141 / 150); false-positive rate 20.9% (118 / 565). All 150 flags were small grocery stores.
 
-Future work: recalibrate the probabilities; score the Jan 1, 2026 cohort
-([`docs/plans/site_2026_cohort.md`](docs/plans/site_2026_cohort.md), dropped for this submission). Any later model change cannot treat
-2022-2024 as an unseen test.
+**2026 forecast (model-v1.1).** The website and API now score the stores open on **Jan 1, 2026**. Their outcomes are not yet known, and the
+2022-2024 results above remain the model's only evaluation. model-v1.1 is model-v1 with **income reference distributions added for the
+2025 and 2026 cohorts** (ACS 2019-2023, released 2024-12-12). Nothing else changed:
+- the trees model is byte-identical (memo-free pickle);
+- every 2012-2024 prediction is bit-identical (21,330 + 6,445 store-years);
+- the settings, the tier cutoffs and the unemployment median are unchanged.
+
+The proof is in [`docs/bundle_v1_1.md`](docs/bundle_v1_1.md), and the change record in [`docs/changes_since_d3.md`](docs/changes_since_d3.md).
+The 2026 store list carries a caveat: USDA's store list is current to Dec 31, 2025: stores that closed or left SNAP since then may still appear, and records for October 2025 are unusually thin (4 ends of any store type vs about 52 in an average October 2019-2021), so some late-2025 closures may be missing.
+
+Future work: recalibrate the probabilities. Any later model change cannot treat 2022-2024 as an unseen test.
 
 **Final model.** The model is frozen. Under the pre-set rule (mean rolling-fold PR-AUC inside 2012-2018, label `exit_12m`)
 **gradient-boosted trees** are selected (fold PR-AUC 0.155 vs 0.147 for logistic regression), with the settings found in that rerun:
@@ -61,7 +69,8 @@ model cannot be evaluated on validation; it was evaluated once, on the 2022-2024
 
 ```
 app/        prediction API (api.py, modal_api.py, verify_api.py) and Streamlit dashboard (streamlit_app.py, modal_app.py)
-models/     pipeline.joblib and metadata.json: the final fitted Pipeline (gitignored; built by src/model/09_final_refit.py)
+models/     pipeline.joblib + metadata.json: model-v1, the final fitted Pipeline (gitignored; built by src/model/09_final_refit.py)
+  v1.1/       model-v1.1 = model-v1 + 2025/2026 income references, served by the API (gitignored; built by src/model/10_bundle_v1_1.py)
 data/       sources.yaml: every raw file with its download URL and SHA-256 checksum
   raw/        downloaded source files (gitignored; fetched by src/prep/download_raw.py)
   interim/    cleaned retailer, spell and panel tables (gitignored; rebuilt by scripts)
@@ -227,7 +236,14 @@ uv run python src/model/06_risk_tiers.py         # low/medium/high tier cutoffs 
 uv run python src/model/07_explanations.py       # exact per-feature contributions and top-3 reasons, with consistency checks
 uv run python src/model/08_impact_score.py       # Jan-1 access-impact score and risk x impact ranking (docs/impact_reference.json)
 uv run python src/model/09_final_refit.py        # refit on 2012-2021 -> models/pipeline.joblib + models/metadata.json; overwrites spec and examples
+# 2026 forecast (model-v1.1): needs CENSUS_API_KEY for the one extra ACS vintage
+uv run python src/prep/00b_download_acs_2023.py  # ACS 2019-2023 tract + county files and a sidecar manifest; existing ACS files untouched
+uv run python src/prep/05e_cohort_features.py    # Jan-1 features for 2025 and 2026 (no outcomes); first proves the code path by rebuilding 2024 exactly
+uv run python src/model/10_bundle_v1_1.py        # models/v1.1: adds the 2025/2026 income references; asserts identical trees and predictions
 ```
+
+Rerunning `09_final_refit.py` rewrites `docs/model_examples_d4.json` without `ex10`, so run `10_bundle_v1_1.py` after it (delete
+`models/v1.1/` first; the script refuses to overwrite).
 
 `models/` is gitignored and rebuilt deterministically by `09_final_refit.py` (fixed settings, `random_state` 2026), which also rewrites
 `docs/model_spec_d4.md`, `docs/model_examples_d4.json` and `docs/refit_tier_shares.md`, and asserts that the Pipeline reproduces a bare
@@ -287,31 +303,32 @@ Deploying from another Modal workspace gives a different URL (`https://<modal-wo
 The request and response contract, input validation rules and examples are in
 [`docs/model_spec_d4.md`](docs/model_spec_d4.md) and [`docs/model_examples_d4.json`](docs/model_examples_d4.json).
 
-**Model bundle.** The API serves the frozen model in `models/pipeline.joblib`, which is not committed. Build it (Reproduce, needs the
-Census key) or use the original: [`docs/model_bundle.md`](docs/model_bundle.md). A joblib file can run code when loaded, so **check its
+**Model bundle.** The API serves **model-v1.1**, `models/v1.1/pipeline.joblib` (SHA-256 `496ba8e301c7649873576eff31fac4c41cfff5521615ea3ffa6f47f62cab1d15`). That is model-v1
+(`models/pipeline.joblib`, SHA-256 `c2a7ba53cdc8caa8cdf78007ed973c7b88db7f3e66689dd0e073ff1467185983`) plus the 2025 and 2026 income references ([`docs/bundle_v1_1.md`](docs/bundle_v1_1.md)).
+Neither file is committed. Build them (Reproduce, needs the Census key) or use the originals: [`docs/model_bundle.md`](docs/model_bundle.md). A joblib file can run code when loaded, so **check its
 SHA-256 against that page before starting or deploying the API**.
 
 **Scoring.** [`app/api.py`](app/api.py) is a FastAPI app built on `serving.Bundle` (`src/model/serving.py`) and reimplements no
-scoring. At startup it loads `models/pipeline.joblib` and runs `Bundle.self_check()`. `POST /predict` answers 503 until the check
+scoring. At startup it loads the bundle in `MODEL_DIR` (default `models/v1.1` when it exists, else `models/`) and runs `Bundle.self_check()`. `POST /predict` answers 503 until the check
 passes, and `/health` reports the result and any failure messages.
 
 **Requests.** `POST /predict` takes a JSON array of 1-1000 store-year records. Each record has every key in
-`store_prep.FIELD_RULES`: `year` (the cohort year), the 20 inputs (`median_hh_income` in dollars) and
+`store_prep.FIELD_RULES`: `year` (the cohort year, 2012-2026), the 20 inputs (`median_hh_income` in dollars) and
 `dist_other_grocery_jan1_mi`. `null` is allowed only where the rule permits it.
 
 **Responses.** For each record the API returns `raw_score`, `probability`, `tier`, `impact`, `priority` and `reasons`, exactly as
 `Bundle.score` gives them. Invalid input gets a 422 that names the field.
 
 [`app/modal_api.py`](app/modal_api.py) serves it on Modal (HW4 pattern, `@modal.asgi_app()`):
-- The image contains `store_prep.py`, `serving.py`, `explain.py` and `impact.py` and the locally built `models/pipeline.joblib`.
+- The image contains `store_prep.py`, `serving.py`, `explain.py` and `impact.py` and the locally built bundle: `models/v1.1/pipeline.joblib` by default (`BUNDLE_DIR` overrides it). A staging app deploys beside production with `API_SUFFIX=-staging`.
 - It pins `scikit-learn==1.9.1` and the other versions in spec section 8.
 - No secret is attached.
 
 FastAPI is in the `api` dependency group of `pyproject.toml` (locked in `uv.lock`), so the API commands use `uv run --group api`:
 
 ```bash
-# 1. put the bundle in models/ (gitignored): build it with the Reproduce steps through 09_final_refit.py,
-#    or use the original after verifying its SHA-256 (docs/model_bundle.md)
+# 1. put the bundles in models/ and models/v1.1/ (gitignored): build them with the Reproduce steps through 10_bundle_v1_1.py,
+#    or use the originals after verifying their SHA-256 (docs/model_bundle.md)
 
 # 2. run locally, then open http://127.0.0.1:8000/docs
 uv run --group api fastapi dev app/api.py
@@ -324,14 +341,14 @@ uv run python -m modal deploy app/modal_api.py
 uv run --group api python app/verify_api.py --deployed-url <url>   # or set API_URL in .env
 ```
 
-**Warning:** the verifier always tests a local server too. Without `models/pipeline.joblib` it reports FAIL, exits 1 and still
+**Warning:** the verifier always tests a local server too (on `--model-dir`, default `models/v1.1`). Without that bundle it reports FAIL, exits 1 and still
 overwrites the committed PASS report (`git checkout -- docs/api_verification.md` restores it). To check only the deployed API, use
 [Newman](tests/postman/README.md).
 
 The verifier starts a local server itself; pass `--local-url http://127.0.0.1:8000` to use one that is already running. It checks
 both servers:
 - `/health` must show the self-check passed.
-- All 9 fixed examples must match `expected` within 1e-9, with tier and reasons matching exactly.
+- All 10 fixed examples (ex10 is a 2026 store-year) must match `expected` within 1e-9, with tier and reasons matching exactly.
 - All 8 `invalid_examples` must return 422 (never 500).
 
 **CORS.** The API allows browser calls (GET and POST only, no credentials) from `http://localhost:3000` and from one more origin
@@ -347,16 +364,17 @@ must answer 200 with `access-control-allow-origin` equal to that origin.
 The verifier also starts a throwaway local server with `MODEL_DIR` pointing at an empty temporary folder and checks that
 `/health` reports `self_check_passed = false` and that `POST /predict` returns 503, never 500. The deployed app is not touched for this.
 
-The latest run is in [`docs/api_verification.md`](docs/api_verification.md): **PASS** locally and deployed, with 9/9 examples
+The latest run is in [`docs/api_verification.md`](docs/api_verification.md): **PASS** locally and deployed, with 10/10 examples
 identical to `expected` and 8/8 invalid requests rejected with 422.
 
 **Postman.** [`tests/postman/`](tests/postman/README.md) holds a collection and environment that test the deployed API (health,
-model info, the 9 valid examples and the 8 invalid requests), runnable in the Postman app or with Newman. The saved Newman run is in
+model info, the 10 valid examples and the 8 invalid requests), runnable in the Postman app or with Newman. The saved Newman run is in
 [`docs/postman/newman-report.txt`](docs/postman/newman-report.txt) (JUnit XML beside it).
+The Postman screenshots in docs/screenshots/postman/ predate the SNAPshot rename and the 2026 update (bad2 now uses 2027); the collection in tests/postman/ is current.
 
 ## Website (Next.js on Vercel)
 
-SNAPshot, in `frontend/`, scores the Mecklenburg County grocery stores authorized on Jan 1, 2024 through the live prediction API. Production: https://snap-grocery-exits-nc.vercel.app.
+SNAPshot, in `frontend/`, scores the Mecklenburg County grocery stores open on **Jan 1, 2026** through the live prediction API, labelled on every page: "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known." The site also states the data caveat (USDA's store list is current to Dec 31, 2025; October 2025 is unusually thin). Production: https://snap-grocery-exits-nc.vercel.app.
 Five pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, test and validation results, limits and fairness), **How to help** (`/help`).
 
 **How to help** (`/help`, linked from every store receipt and the Highest risk page as "What can be done?"). Where residents can find fresh food (including a subsection for UNC Charlotte students), what store owners need to know about USDA's stocking standards, where to volunteer or donate, and where to speak up. Every listing links to an official page and shows a "Last checked" date; listing is not endorsement. Content is in [`frontend/lib/help.ts`](frontend/lib/help.ts); sources, exclusions and the date checked are in [`docs/help_page_sources.md`](docs/help_page_sources.md). Screenshots: [desktop](docs/site_screenshots/24-how-to-help.png), [phone](docs/site_screenshots/25-how-to-help-phone.png).
@@ -369,21 +387,21 @@ The site was earlier called Grocery Watch; the Postman screenshots and the desig
 
 **Printing.** "Print receipt" prints only the store receipt, on one page; "Print outreach list" on Highest risk prints the list.
 
-**Food-desert layer** ("Shade by: Food desert" on the Store map). For each Mecklenburg census tract, the share of its area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024. Tracts that are low income and more than half beyond 1 mile are outlined, dotted and listed as text (10 of 305). Low income is our adaptation of the test in USDA ERS's [Food Access Research Atlas](https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/): poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022; USDA uses family income against the state or metro median). **Our 1-mile measure, not USDA's official designation.**
+**Food-desert layer** ("Shade by: Food desert" on the Store map). For each Mecklenburg census tract, the share of its area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2026. Tracts that are low income and more than half beyond 1 mile are outlined, dotted and listed as text. Low income is our adaptation of the test in USDA ERS's [Food Access Research Atlas](https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/): poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2019-2023; USDA uses family income against the state or metro median). **Our 1-mile measure, not USDA's official designation.**
 
-**What-if simulator.** "What if this store closed?" (on a receipt, or under the selected store in the list) removes the store's 1-mile circle and shows the area newly beyond 1 mile, with estimated SNAP and no-car households. "Add a store here" (a form, or a tap on the map) shows the area newly covered and scores the new store through the live API with the Check page's input logic, as a store newly authorized on Jan 1, 2024. Geometry runs in the browser ([Turf](https://turfjs.org/)). No other store is rescored, since that would suggest cause and effect. On the food-desert layer, each affected tract's share beyond 1 mile and its highlight are recomputed and the map re-shaded, with a "Scenario" label in the legend; [`src/site/03_check_scenario_shares.py`](src/site/03_check_scenario_shares.py) recomputes such results in Python. Reset clears the scenario and restores the shading. Screenshots from production, desktop and phone: layer `14`-`15`, closing a store `16`-`18`, adding a store `19`-`23` in [`docs/site_screenshots/`](docs/site_screenshots/).
+**What-if simulator.** "What if this store closed?" (on a receipt, or under the selected store in the list) removes the store's 1-mile circle and shows the area newly beyond 1 mile, with estimated SNAP and no-car households. "Add a store here" (a form, or a tap on the map) shows the area newly covered and scores the new store through the live API with the Check page's input logic, as a store newly authorized on Jan 1, 2026. Geometry runs in the browser ([Turf](https://turfjs.org/)). No other store is rescored, since that would suggest cause and effect. On the food-desert layer, each affected tract's share beyond 1 mile and its highlight are recomputed and the map re-shaded, with a "Scenario" label in the legend; [`src/site/03_check_scenario_shares.py`](src/site/03_check_scenario_shares.py) recomputes such results in Python. Reset clears the scenario and restores the shading. Screenshots from production, desktop and phone: layer `14`-`15`, closing a store `16`-`18`, adding a store `19`-`23` in [`docs/site_screenshots/`](docs/site_screenshots/).
 
 Caveats: distances are straight lines; households are assumed evenly spread within each tract (so figures are estimates) and are counted inside Mecklenburg only; tract area includes water. Coverage includes South Carolina stores near the state line; model inputs and receipt distances use North Carolina stores only.
 
 **Data.** The site reads four static files in `frontend/public/data/` (stores; census tracts with ACS values, past-exit shading and coverage; rates and counts; coverage points). They come from the repository's processed and raw data:
 
 ```powershell
-uv run python src/site/00_download_county_income.py   # once; needs CENSUS_API_KEY in .env
-uv run python src/site/01_export_site_data.py    # overwrites frontend/public/data/; reads the 2024 test rows with a column whitelist (no labels, no end dates)
+uv run python src/site/00_download_county_income.py   # 2024 only; the 2019-2023 county file comes from src/prep/00b_download_acs_2023.py
+uv run python src/site/01_export_site_data.py --score-year 2026   # overwrites frontend/public/data/; Jan-1 features only (store_year_2026.parquet from 05e)
 uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, unexpected date, record the API would reject, or coverage figure it cannot reproduce
 ```
 
-Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The 2024 feature columns that were read are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
+Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The score year is also a constant in `frontend/lib/site.ts` (`SCORE_YEAR`, `ACS_YEARS`, `FORECAST_NOTE`, `DATA_CAVEAT`), and `02_check_export.py` fails if it disagrees with `meta.json`. Reads of test-period files are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
 
 **Run locally** (Node 20+; needs the API's CORS to allow `http://localhost:3000`, which it does). The site builds from the committed
 data export, so no data download, Census key or model is needed.
@@ -399,9 +417,11 @@ npm run build
 npx tsc --noEmit                    # after a build: on a fresh clone, Next's generated types do not exist yet
 ```
 
-**Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the API.
+**Browser tests.** [`frontend/tests/site-check.mjs`](frontend/tests/README.md) checks every page on desktop and phone: content, flows, axe, console and HTTP errors, and the API host. How to run it is in [`frontend/tests/README.md`](frontend/tests/README.md).
 
-**Stocking-standards notice** (Store map, Highest risk, How it works). USDA's new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by **February 11, 2027**, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). The model was trained on earlier years and does not reflect the rule. The text is `STOCKING_NOTE` in `frontend/lib/site.ts`. The D1-D3 documents give the earlier date of November 4, 2026.
+**Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the production API. Use a staging API app (`API_SUFFIX=-staging`, `FRONTEND_ORIGIN` = the preview's branch URL) and a branch-scoped Preview `NEXT_PUBLIC_API_URL`.
+
+**Stocking-standards notice** (Store map, Highest risk, How it works). USDA's new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by **February 11, 2027**, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). That is after the 2026 window the predictions cover. The model was trained on earlier years and does not reflect the rule. The text is `STOCKING_NOTE` in `frontend/lib/site.ts`. The D1-D3 documents give the earlier date of November 4, 2026.
 
 **Loading and errors.** The API client (`frontend/lib/api.ts`) waits up to 45 s (a cold Modal container is slow), shows "Waking up the scoring service..." after about 5 s, sends at most 1,000 records per `/predict` request, and maps errors to messages: unreachable or timed out, 503 (model not ready), and 422 field by field on the Check form. Every failed load has a Try again button. Screenshots of every page, on desktop and phone, and of each error state are in `docs/site_screenshots/`.
 

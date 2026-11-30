@@ -42,6 +42,7 @@ Batch ends (`qa_batch_end`) are ~32% of ended periods through 2021, ~33% of groc
 - **Gap rule (site and D6 report): a gap means the next SNAP grocery is more than 1.00 mile away, rounded to two decimals** (`docs/gap_rule.md`; the unrounded D2 statewide figure 23.3% becomes 23.2%).
 - Not every exit reduces access: in Mecklenburg the median grocery exit had another SNAP grocery ~0.2 mi away. Compute `impact_dist_nearest_other_grocery_mi` at exit for an impact measure (never a predictor).
 - Keep **all** NC SNAP retailers in a separate table: convenience stores are needed for the "convenience-to-grocery ratio" (partial food-swamp) feature even though they are not observations.
+- **Late-2025 completeness (2026 cohort):** USDA's store list is current to Dec 31, 2025: stores that closed or left SNAP since then may still appear, and records for October 2025 are unusually thin (4 ends of any store type vs about 52 in an average October 2019-2021), so some late-2025 closures may be missing. The site states this caveat.
 - The data ends Dec 2025; USDA's new stocking standards are not reflected. Compliance is due **Feb 11, 2027** (originally Nov 4, 2026; 90-day extension announced Nov 13, 2026: [USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). The submitted D1-D3 documents keep the earlier date, which was accurate when written.
 
 ## Repository layout
@@ -54,7 +55,8 @@ data/processed/      # store_year_trainval.parquet, store_year_test.parquet (tes
 src/prep/            # 00-05d, 06_load_supabase.py; common.py, matching.py, store_years.py; reference/release_dates.csv
 src/eda/             # EDA reports, plots.py (figures/), lookup.py (censored store lookup), data_dictionary.py
 src/model/           # 01-09 (evaluate ... 09_final_refit.py); store_prep.py, serving.py, explain.py, impact.py, common_model.py
-models/              # pipeline.joblib + metadata.json (gitignored; built by 09_final_refit.py)
+models/              # pipeline.joblib + metadata.json = model-v1 (gitignored; built by 09_final_refit.py)
+models/v1.1/         # model-v1.1 = model-v1 + 2025/2026 income references, served by the API (gitignored; built by 10_bundle_v1_1.py)
 src/site/             # D5: 01_export_site_data.py (JSON for the website, 2024 cohort features only), 02_check_export.py
 src/tests/           # build_postman.py: Postman files from docs/model_examples_d4.json (--check for drift)
 tests/postman/       # API tests (collection, environment, README); Newman report in docs/postman/
@@ -73,9 +75,13 @@ API commands use `uv run --group api ...` (never `uv run --with`). CORS allows G
 - [x] Risk tiers, reasons, impact score and priority (`serving.Bundle`)
 - [x] FastAPI `app/api.py` (/health, /model-info, POST /predict; 422 on invalid input, 503 until the self-check passes), CORS
 - [x] Deployed on Modal (`app/modal_api.py`), no secrets
-- [x] `app/verify_api.py`: local and deployed 9/9 and 8/8, plus the empty-MODEL_DIR 503 check -> `docs/api_verification.md`
+- [x] `app/verify_api.py`: local and deployed 9/9 and 8/8, plus the empty-MODEL_DIR 503 check -> `docs/api_verification.md` (10/10 since model-v1.1 added ex10)
 - [x] Reproducible environment (`api` dependency group, `uv.lock`)
 - [x] Test years (2022-2024) evaluated once, in D6 (2026-11-28; `docs/test_evaluation_plan.md`, `docs/test_results.md`). Do not re-run, and change no model, threshold or label because of the results
 
 ## Deferred work
-- **Score the Jan 1, 2026 cohort on the website** (plan: `docs/plans/site_2026_cohort.md`). **STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report.** Do not start it. Production site and API stay on the Jan 1, 2024 cohort.
+- **Score the Jan 1, 2026 cohort on the website.** **STATUS: DONE (approved and deployed Nov 30, 2026).** The site and API show the stores open on Jan 1, 2026 as a forecast: "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known."
+  - The API serves **model-v1.1** (`models/v1.1/pipeline.joblib`, SHA-256 `496ba8e301c76498...`): model-v1 plus income references for 2025 and 2026 (ACS 2019-2023, released 2024-12-12; 2020-2024 came out 2026-01-29, too late for Jan 1, 2026).
+  - The trees model is byte-identical and every 2012-2024 prediction is bit-identical (`docs/bundle_v1_1.md`). The 2022-2024 test results stay the only evaluation.
+  - Scripts: `src/prep/00b_download_acs_2023.py`, `src/prep/05e_cohort_features.py`, `src/model/10_bundle_v1_1.py`; the export takes `--score-year`. The API year range is 2012-2026 and `bad2` uses 2027.
+  - Do not re-fit or re-tune because of this; there are no 2025/2026 outcomes.

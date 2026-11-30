@@ -18,6 +18,7 @@ import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
 import { useSimulator } from "@/lib/simulator";
+import { SCORE_DATE } from "@/lib/site";
 import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
@@ -154,7 +155,7 @@ export default function Home() {
           <h2 className="mt-1 font-serif text-4xl md:text-5xl">
             Pick a store, <em>see what’s at stake</em>
           </h2>
-          <p className="mt-2 max-w-xl text-ink-2">Each store’s chance of losing SNAP authorization in the 12 months after Jan 1, 2024, and how far the next SNAP grocery is.</p>
+          <p className="mt-2 max-w-xl text-ink-2">Each store’s chance of losing SNAP authorization in the 12 months after {SCORE_DATE}, and how far the next SNAP grocery is.</p>
 
           {(scores.slow || info.slow) && <div className="mt-4"><WakingNotice /></div>}
           {scores.error && (
@@ -305,7 +306,7 @@ export default function Home() {
               {mode === "desert" && meta.data && tracts.data && (
                 <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
                   <summary className="min-h-8 cursor-pointer font-medium">
-                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on Jan 1, 2024)`}
+                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on ${SCORE_DATE})`}
                   </summary>
                   <ul className="mt-2 divide-y divide-rule">
                     {highlighted.map((p) => (

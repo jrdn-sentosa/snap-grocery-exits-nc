@@ -32,7 +32,9 @@ sys.path.insert(0, str(ROOT / "src" / "model"))  # store_prep (the pickle import
 import serving  # noqa: E402
 from store_prep import FIELD_RULES  # noqa: E402
 
-MODEL_DIR = Path(os.environ.get("MODEL_DIR", ROOT / "models"))
+# models/v1.1 (model-v1.1, cohorts 2012-2026) when it exists locally; in the Modal image the bundle sits at /root/models (app/modal_api.py).
+_V11 = ROOT / "models" / "v1.1"
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", _V11 if (_V11 / serving.BUNDLE_FILE).exists() else ROOT / "models"))
 MAX_RECORDS = 1000
 
 # Limits the app must state (docs/model_spec_d4.md, section 10), verbatim.
@@ -53,6 +55,9 @@ LIMITS = [
     "Small independent grocery stores (no other NC SNAP retailer with the same name) were 9.9% of store-years and 42.7% of exits "
     "but 94% of flags (141/150); 20.9% (118/565) of those that did not exit were flagged. All 150 flags were small grocery stores. "
     "Full results: docs/test_results.md.",
+    "Cohorts 2025 and 2026 (model-v1.1: the same trees model with income references for those years) are forecasts: their outcomes are "
+    "not yet known, they are not part of the 2022-2024 test, and the USDA store list behind them is current to Dec 31, 2025 (October 2025 "
+    "records are unusually thin, so some late-2025 closures may be missing).",
 ]
 
 # ---------------------------------------------------------------- startup: load the bundle and run the self-check
@@ -130,11 +135,12 @@ def _example_request() -> list[dict]:
 # ---------------------------------------------------------------- app
 app = FastAPI(
     title="SNAP grocery store exit risk (North Carolina), D4",
-    version=(BUNDLE.meta.get("created", "unknown") if BUNDLE else "unavailable"),
+    version=(f"{BUNDLE.meta.get('bundle_version', 'model-v1')} ({BUNDLE.meta.get('created', 'unknown')})" if BUNDLE else "unavailable"),
     description=(
         "Risk that a SNAP-authorized NC grocery store loses authorization within 12 months of Jan 1 (`exit_12m`), with a risk tier, "
         "an access-impact score, priority = risk x impact, and the top reasons (medium and high tier only). Frozen D4 gradient-boosted "
-        "trees refit on cohorts 2012-2021; contract in docs/model_spec_d4.md.\n\n**Limits:**\n\n" + "\n".join(f"- {s}" for s in LIMITS)
+        "trees refit on cohorts 2012-2021; contract in docs/model_spec_d4.md. Cohort years 2012-2026 (model-v1.1, docs/bundle_v1_1.md)."
+        "\n\n**Limits:**\n\n" + "\n".join(f"- {s}" for s in LIMITS)
     ),
 )
 

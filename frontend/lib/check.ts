@@ -1,4 +1,4 @@
-import { SCORE_YEAR } from "./site";
+import { PRIOR_YEAR, SCORE_DATE, SCORE_YEAR } from "./site";
 import type { PredictRecord, Store, StoreType, TractProps } from "./types";
 
 /** The 21 model inputs a visitor can set (the 22nd API key, `year`, is fixed to the score year). */
@@ -15,7 +15,7 @@ export const TRACT_KEYS: FieldKey[] = ["acs_population", "pop_density_sqmi", "pc
 /** Plain-language label and hint for each input, shown in the "all inputs" list and in error messages. */
 export const FIELD_LABEL: Record<FieldKey, { label: string; hint?: string }> = {
   store_type: { label: "Store type" },
-  store_age_years: { label: "Years accepting SNAP", hint: "as of Jan 1, 2024" },
+  store_age_years: { label: "Years accepting SNAP", hint: `as of ${SCORE_DATE}` },
   auth_date_placeholder: { label: "Start year unknown" },
   n_prior_spells_same_id: { label: "Earlier SNAP authorizations of this store", hint: "whole number" },
   n_prior_ownership_changes: { label: "Earlier ownership changes", hint: "whole number" },
@@ -24,7 +24,7 @@ export const FIELD_LABEL: Record<FieldKey, { label: string; hint?: string }> = {
   n_grocery_1mi: { label: "Other SNAP groceries within 1 mile", hint: "whole number" },
   n_convenience_1mi: { label: "SNAP convenience stores within 1 mile", hint: "whole number" },
   convenience_to_grocery_ratio_1mi: { label: "Convenience-to-grocery ratio", hint: "worked out from the two counts" },
-  n_grocery_ends_1mi_prior12m: { label: "SNAP grocery exits within 1 mile in 2023", hint: "whole number" },
+  n_grocery_ends_1mi_prior12m: { label: `SNAP grocery exits within 1 mile in ${PRIOR_YEAR}`, hint: "whole number" },
   acs_population: { label: "Tract population", hint: "people" },
   pop_density_sqmi: { label: "Tract population density", hint: "people per square mile" },
   pct_poverty: { label: "Tract poverty rate", hint: "0 to 1, e.g. 0.18" },
