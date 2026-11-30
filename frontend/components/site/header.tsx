@@ -20,7 +20,7 @@ export function Header() {
   return (
     <header className="no-print border-b-2 border-ink bg-paper">
       <div className="mx-auto flex max-w-[1440px] items-center gap-6 px-4 py-3 md:px-5">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="SNAPshot home">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="SNAPshot Charlotte · Mecklenburg Co., NC (home)">
           <span className="grid size-8 place-items-center rounded-full bg-forest text-paper-light">
             <MapPin className="size-4" aria-hidden />
           </span>

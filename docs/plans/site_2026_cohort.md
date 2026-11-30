@@ -1,4 +1,4 @@
-STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report
+STATUS: DONE on 2026-11-30 in a reduced form (branch `feature/2026-cohort`): see docs/changes_since_d3.md, "2026 forecast cohort (model-v1.1)". The plan below is the historical record; where it differs (bundle in models/v1.1/, no stocking banner, the stocking date is Feb 11, 2027), the change log is right.
 
 **Note (2026-11-28):** USDA has since moved the stocking-standards compliance date to February 11, 2027, so the Nov 4, 2026 wording in this
 plan is out of date and must be revised if the plan is ever revived.

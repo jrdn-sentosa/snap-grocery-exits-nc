@@ -32,7 +32,9 @@ sys.path.insert(0, str(ROOT / "src" / "model"))  # store_prep (the pickle import
 import serving  # noqa: E402
 from store_prep import FIELD_RULES  # noqa: E402
 
-MODEL_DIR = Path(os.environ.get("MODEL_DIR", ROOT / "models"))
+# models/v1.1 (model-v1.1, cohorts 2012-2026) when it exists locally; in the Modal image the bundle sits at /root/models (app/modal_api.py).
+_V11 = ROOT / "models" / "v1.1"
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", _V11 if (_V11 / serving.BUNDLE_FILE).exists() else ROOT / "models"))
 MAX_RECORDS = 1000
 
 # Limits the app must state (docs/model_spec_d4.md, section 10), verbatim.

@@ -6,15 +6,16 @@ HW4 pattern: the FastAPI app lives in its own module (app/api.py); this file onl
 that CORS must allow (see below).
 
 Build the model first (models/ is gitignored; the bundle is baked into the image from the local build):
-    uv run python src/model/09_final_refit.py           # after the README "Reproduce" steps
+    uv run python src/model/09_final_refit.py           # after the README "Reproduce" steps (model-v1)
+    uv run python src/model/10_bundle_v1_1.py           # model-v1.1 (after src/prep/05e_cohort_features.py)
 Deploy, from the repository root (set FRONTEND_ORIGIN in the shell to override the default production domain):
     uv run python -m modal deploy app/modal_api.py
 URL: https://<modal-workspace>--snap-grocery-exits-api.us-east.modal.run  (/docs, /health, /model-info, POST /predict)
 
-Staging (a separate Modal app; production is not touched): set API_SUFFIX and BUNDLE_DIR in the shell, e.g.
-    API_SUFFIX=-staging BUNDLE_DIR=models/v1.1 FRONTEND_ORIGIN=<preview origin> uv run python -m modal deploy app/modal_api.py
--> app and label `snap-grocery-exits-api-staging`, with models/v1.1/pipeline.joblib baked in as /root/models/pipeline.joblib.
-Both default to the production values (no suffix, models/), so a plain deploy is unchanged.
+The bundle is model-v1.1 (models/v1.1/pipeline.joblib: model-v1 + 2025/2026 income references, built by src/model/10_bundle_v1_1.py), baked in as
+/root/models/pipeline.joblib. BUNDLE_DIR=models deploys model-v1 instead (it refuses cohorts after 2024).
+Staging (a separate Modal app; production is not touched): API_SUFFIX=-staging FRONTEND_ORIGIN=<preview origin> uv run python -m modal deploy app/modal_api.py
+-> app and label `snap-grocery-exits-api-staging`.
 
 The image mirrors the repository layout (/root/app/api.py, /root/src/model/*.py, /root/models/pipeline.joblib), so api.py finds
 store_prep.py, serving.py, explain.py and impact.py on its import path and serving.Bundle finds the bundle. Package versions are pinned to
@@ -45,7 +46,7 @@ if not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?", FRONTEND_ORIGIN):   # an 
 API_SUFFIX = os.environ.get("API_SUFFIX", "").strip()
 if not re.fullmatch(r"(-[a-z0-9]{1,12})?", API_SUFFIX):
     raise SystemExit(f"API_SUFFIX must be empty or like -staging, got {API_SUFFIX!r}")
-BUNDLE_DIR = ROOT / os.environ.get("BUNDLE_DIR", "models").strip()
+BUNDLE_DIR = ROOT / os.environ.get("BUNDLE_DIR", "models/v1.1").strip()
 APP_NAME = f"snap-grocery-exits-api{API_SUFFIX}"
 
 app = modal.App(APP_NAME)

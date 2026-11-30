@@ -222,3 +222,62 @@ with a risk-alone option. Calibration: none applied (`docs/calibration.md`). Tie
 Final model: refit on 2012-2021 with the frozen settings (`src/model/09_final_refit.py`; bundle in gitignored `models/`). Tier shares moved by at most 2.3
 percentage points versus the 2012-2018 model (`docs/refit_tier_shares.md`). **The refit model cannot be evaluated on validation; its only evaluation is the
 D6 test run.** The contract for the D4 builder is `docs/model_spec_d4.md`.
+
+## 2026 forecast cohort (model-v1.1), 2026-11-30
+
+**What.** The website and API now score the Mecklenburg grocery stores open on **Jan 1, 2026**, labelled "Predictions for 2026 (stores open on
+Jan 1, 2026). Outcomes not yet known." The project owner approved this on 2026-11-30. The 2022-2024 test results stay on How it works: they
+describe how the model was evaluated, and no 2026 number is reported as accuracy.
+
+**model-v1.1 = model-v1 + income references for the 2025 and 2026 cohorts. Nothing was re-fitted, re-tuned or re-selected.**
+- **Why a new bundle at all:** `StoreFeaturePrep` turns tract income into a within-cohort-year percentile and refuses a year it has no
+  reference for (model-v1 covers 2012-2024).
+- **The new references follow the 2012-2024 rule:** the sorted non-missing tract median household incomes of every NC grocery store-year
+  of that cohort. Applied to 2024, the rule reproduces model-v1's array exactly.
+- **ACS vintage:** 2019-2023 (released 2024-12-12) for both 2025 and 2026, under the timing rule. 2020-2024 was released 2026-01-29, after
+  Jan 1, 2026, so it is excluded. Both dates were checked on census.gov on 2026-11-30 and are in `src/prep/reference/release_dates.csv`.
+
+**What did not change** (all asserted by `src/model/10_bundle_v1_1.py`; record in `docs/bundle_v1_1.md`):
+- The trees model is byte-identical (memo-free pickle).
+- Every other transformer attribute and every 2012-2024 reference array is identical.
+- Raw score, probability, tier, impact, priority, reasons and contributions are bit-identical on all 21,330 store-years of 2012-2021 and all
+  6,445 of 2022-2024.
+- The tier cutoffs (0.021 / 0.084), the unemployment median, the reference contributions and the impact reference are unchanged.
+- `models/pipeline.joblib` (model-v1, SHA-256 `c2a7ba53cdc8caa8cdf78007ed973c7b88db7f3e66689dd0e073ff1467185983`) was not modified.
+
+**Bundle:** `models/v1.1/pipeline.joblib`, SHA-256 `496ba8e301c7649873576eff31fac4c41cfff5521615ea3ffa6f47f62cab1d15` (gitignored, like `models/`).
+
+**Code and data changes:**
+- **New `src/prep/00b_download_acs_2023.py`** fetches only ACS 2019-2023 (the same tables and variables) and writes a sidecar
+  `manifest_2023.json`. `00_download_acs.py`, `manifest.json` and every existing ACS file are untouched; `acs_extra.py` merges the two
+  manifests.
+- **New `src/prep/05e_cohort_features.py`** builds `store_year_2025.parquet` and `store_year_2026.parquet` through the same 04/05/05d
+  functions, with features-only membership (no label code).
+  - It first rebuilds the 2024 cohort and requires it to equal the existing 2,137 rows of `store_year_test.parquet` exactly (31 columns;
+    floats bit for bit).
+  - Cohort sizes: 2025 has 2,172 NC store-years (230 Mecklenburg); 2026 has 2,133 (225).
+- **API:**
+  - `FIELD_RULES["year"]` max is 2026.
+  - `ex10` (a 2026 Mecklenburg store-year, no label) is added to the fixed examples, and the startup self-check covers it. ex1-ex9 are
+    unchanged.
+  - The invalid example `bad2` moves from 2025 to 2027.
+  - `/model-info` reports `bundle_version` model-v1.1 and a limit stating that 2025/2026 are forecasts.
+  - `verify_api.py` reads its example counts from the JSON.
+- **Deploy:** `app/modal_api.py` deploys `models/v1.1` by default, and `API_SUFFIX` creates a separate staging app.
+- **Website:**
+  - `src/site/01_export_site_data.py --score-year 2026`. The 2024 re-export reproduced the committed `stores.json`, `tracts.geojson` and
+    `coverage.json` byte for byte.
+  - The year and ACS strings are now constants in `frontend/lib/site.ts`, checked against `meta.json`.
+  - There is a forecast band on every page, the late-2025 caveat, and a reworded stocking note: compliance is due Feb 11, 2027, after the
+    2026 window.
+  - The browser tests are `frontend/tests/site-check.mjs`.
+
+**Late-2025 caveat.** USDA's store list is current to Dec 31, 2025: stores that closed or left SNAP since then may still appear, and records for October 2025 are unusually thin (4 ends of any store type vs about 52 in an average October 2019-2021), so some late-2025 closures may be missing. Grocery-type ends were not low in 2025 (Q4 is 1.7x the 2019-2021 average), but ends recorded after the FNS
+snapshot cannot be measured. The pre-check is in `docs/plans/site_2026_cohort.md` (finding B).
+
+**Verification:**
+- `verify_api.py` locally, on staging and on production: 10/10 examples, 8/8 invalid requests return 422, and an empty `MODEL_DIR`
+  returns 503.
+- Staging and production answered byte-identically for the 222 live 2024 stores and ex1-ex9 before the switch.
+- Newman (55 assertions) passed on staging and on production.
+- `frontend/tests/site-check.mjs` passed on the preview and on the live site, desktop and phone.
