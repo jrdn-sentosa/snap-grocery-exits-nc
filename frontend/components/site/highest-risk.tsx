@@ -12,6 +12,8 @@ import { TierDot } from "@/components/site/store-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TrendChart } from "@/components/site/trend-chart";
+import { LostFilterSelect, lostMatch, type LostFilter } from "@/components/site/lost-filter";
+import { TIER_OUTCOME_LINE } from "@/lib/test-results";
 import { YearControl } from "@/components/site/year-control";
 import { downloadText, outreachCsv } from "@/lib/csv";
 import { useTrend } from "@/lib/data";
@@ -44,6 +46,9 @@ export function HighestRisk() {
   const [rankBy, setRankBy] = useState<RankBy>("priority");
   const [type, setType] = useState("all");
   const [zip, setZip] = useState("all");
+  // past years (2022-2024) only: filter by what happened; it never marks a prediction right or wrong
+  const [chosenLost, setLost] = useState<LostFilter>("all");
+  const lost: LostFilter = status === "known" ? chosenLost : "all";
   const [view, setView] = useState<"tags" | "table">("tags");
   const [expanded, setExpanded] = useState(false);
 
@@ -52,9 +57,9 @@ export function HighestRisk() {
   const ranked = useMemo(() => {
     const key = (r: Row) => (rankBy === "priority" ? r.pred!.priority : r.pred!.probability);
     return scored
-      .filter((r) => (type === "all" || r.store.store_type === type) && (zip === "all" || r.store.zip === zip))
+      .filter((r) => (type === "all" || r.store.store_type === type) && (zip === "all" || r.store.zip === zip) && lostMatch(r, lost))
       .sort((a, b) => key(b) - key(a) || b.pred!.probability - a.pred!.probability);
-  }, [scored, rankBy, type, zip]);
+  }, [scored, rankBy, type, zip, lost]);
 
   const cut = info.data?.metadata.tier_cutoffs;
   const gapOf = (r: Row) => isGap(r.store.context.dist_next_grocery_mi);
@@ -91,6 +96,7 @@ export function HighestRisk() {
                 : `${OUTCOME_UNKNOWN_TEXT.not_yet}.`}{" "}
             Every year is scored by the same frozen model.
           </p>
+          {status === "known" && <p className="mt-2 max-w-3xl text-sm text-ink-2">{TIER_OUTCOME_LINE}</p>}
         </div>
         <div className="no-print max-w-sm">
           <div className="flex flex-wrap gap-2">
@@ -208,6 +214,7 @@ export function HighestRisk() {
               </option>
             ))}
           </select>
+          {status === "known" && <LostFilterSelect value={chosenLost} onChange={setLost} />}
         </div>
         <div role="group" aria-label="View" className="flex">
           <span className="label-mono mr-2 self-center text-ink-2">View</span>

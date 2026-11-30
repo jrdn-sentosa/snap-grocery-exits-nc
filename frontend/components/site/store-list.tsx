@@ -23,8 +23,11 @@ export function StoreList({
   onSelect,
   loading,
   action,
+  showOutcome,
 }: {
   rows: Row[];
+  /** past years (2022-2024): say in text which stores lost SNAP within 12 months (the map ring is not read by screen readers) */
+  showOutcome?: boolean;
   selectedId?: string | null;
   onSelect: (id: string) => void;
   loading?: boolean;
@@ -62,6 +65,7 @@ export function StoreList({
                 <span className="block truncate font-medium">{displayName(store.name)}</span>
                 <span className="label-mono block truncate text-ink-2">
                   {TYPE_SHORT[store.store_type]} · {store.zip ?? "—"}
+                  {showOutcome && row.outcome === 1 && <span className="text-ink"> · Lost SNAP</span>}
                 </span>
               </span>
               <span className="shrink-0 text-right">

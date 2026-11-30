@@ -30,6 +30,9 @@ const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
 // the outreach table (the trend chart's own table view sits in a closed <details> earlier on the page)
 const OUTREACH_TABLE = "div.overflow-x-auto.border-t-2 table";
 const OUTREACH_ROWS = `${OUTREACH_TABLE} tbody tr`;
+const LOST_LABEL = "Lost SNAP within 12 months";
+// the official pooled tier rates of the 2022-2024 test (docs/test_results.md), shown with the past-year outcomes
+const TIER_LINE = "In the 2022–2024 test, 11.1% of high-risk stores lost SNAP within a year, versus 3.1% of medium and 0.3% of low. Risk levels are likelihoods, not yes/no predictions.";
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const axeSrc = fs.readFileSync(AXE, "utf8");
 const failures = [];
@@ -151,6 +154,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
       }
     }
     for (const w of ["caused by", "due to", "because of"]) ok(!text.toLowerCase().includes(w), `${L}: no causal wording "${w}"`);
+    for (const w of ["correctly predicted", "wrong", "missed", "false positive", "true positive"]) ok(!text.toLowerCase().includes(w), `${L}: no right/wrong labels ("${w}")`);
     await page.getByRole("button", { name: /See all [0-9]+ stores in the table/ }).click();
     await page.locator(OUTREACH_ROWS).first().waitFor({ timeout: 30000 });
     const heads = await page.locator(`${OUTREACH_TABLE} thead th`).allInnerTexts();
@@ -158,6 +162,20 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     const cells = async (i) => (await page.locator(`${OUTREACH_ROWS} td:nth-child(${i + 1})`).allInnerTexts()).map((t) => t.trim());
     const outcomeCells = await cells(col("Lost SNAP within 12 months"));
     if (y <= 2024) ok(outcomeCells.length > 0 && outcomeCells.every((t) => t === "Yes" || t === "No"), `${L}: outcome column is Yes/No for every row (${outcomeCells.length} rows)`);
+    // "Lost SNAP within 12 months" filter and the official tier line: past years only
+    const lostSelect = page.getByLabel(LOST_LABEL);
+    if (y <= 2024) {
+      ok(text.includes(TIER_LINE), `${L}: official 2022-2024 tier line shown`);
+      for (const [v, want] of [["yes", "Yes"], ["no", "No"]]) {
+        await lostSelect.selectOption(v);
+        await page.waitForTimeout(300);
+        const cellsNow = await cells(col("Lost SNAP within 12 months"));
+        ok(cellsNow.every((t) => t === want), `${L}: filter "${want}" leaves only "${want}" rows (${cellsNow.length} rows)`);
+      }
+      await lostSelect.selectOption("all");
+    } else {
+      ok((await lostSelect.count()) === 0 && !text.includes(TIER_LINE), `${L}: no Lost SNAP filter or tier line for ${y}`);
+    }
     if (y === 2025) ok(outcomeCells.every((t) => t === "Not fully known") && text.includes("Outcome not fully known (late-2025 records incomplete)"), `${L}: 2025 outcome not fully known`);
     if (y === 2026) ok(outcomeCells.every((t) => t === "Not yet known") && text.includes("Outcomes not yet known"), `${L}: 2026 outcome not yet known`);
     if (y === 2022) ok(col("Change from") === -1, `${L}: no change column for the first year`);
@@ -193,7 +211,24 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     ok(/Lost SNAP within 12 months\s*\.*\s*(Yes|No)/i.test(receipt.replace(/\n/g, " ")), `${L2}: receipt shows the year and the outcome`);
     ok((await page.getByRole("button", { name: "What if this store closed?" }).count()) === 0, `${L2}: no what-if button`);
     ok(new URL(page.url()).searchParams.get("year") === "2023", `${L2}: selecting a store keeps ?year=2023`);
+    // the map rings exactly the stores that lost SNAP (with a location), names it in the legend, and the filter narrows the list
+    const st23 = (await (await page.request.get(ORIGIN + "/data/years/2023/stores.json")).json()).stores;
+    const out23 = (await (await page.request.get(ORIGIN + "/data/years/2023/outcomes.json")).json()).outcomes;
+    const lostIds = st23.filter((s) => s.lat != null && out23[s.record_id] === 1).map((s) => s.record_id);
+    ok((await page.locator("svg circle[data-lost]").count()) === lostIds.length, `${L2}: ${lostIds.length} lost-SNAP rings on the map`);
+    ok((await page.locator("[data-legend-lost]").innerText()).includes(LOST_LABEL), `${L2}: legend names the ring "${LOST_LABEL}"`);
+    ok((await page.locator("body").innerText()).includes(TIER_LINE), `${L2}: official tier line shown`);
+    await page.getByLabel(LOST_LABEL).selectOption("yes");
+    await page.waitForTimeout(400);
+    const listed = await page.locator("section[aria-labelledby=stores] ul button[aria-pressed]").allInnerTexts();
+    ok(listed.length === st23.filter((s) => out23[s.record_id] === 1).length && listed.every((t) => t.toLowerCase().includes("lost snap")), `${L2}: filter "Yes" lists only stores marked Lost SNAP (${listed.length})`);
+    await axe(page, `${L2} (Lost SNAP filter)`);
+    await page.getByLabel(LOST_LABEL).selectOption("all");
     await axe(page, L2);
+    await page.goto(ORIGIN + "/", { waitUntil: "networkidle", timeout: 90000 });
+    await page.locator("button[aria-pressed]").filter({ hasText: /%/ }).first().waitFor({ timeout: 90000 });
+    ok((await page.locator("svg circle[data-lost]").count()) === 0 && (await page.locator("[data-legend-lost]").count()) === 0 && (await page.getByLabel(LOST_LABEL).count()) === 0,
+      `[${vp}] / (2026): no lost-SNAP rings, legend entry or filter`);
   }
 
   await page.goto(ORIGIN + "/", { waitUntil: "networkidle" });
