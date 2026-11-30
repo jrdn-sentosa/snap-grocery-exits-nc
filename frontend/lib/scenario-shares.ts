@@ -1,7 +1,8 @@
 /**
  * How a scenario changes the coverage layer. Each tract's share of area beyond 1 mile starts from the exported value (worked out in
- * Python on full-resolution polygons) and moves by the share of the tract that the scenario newly covers or uncovers (measured in
- * geo.ts, only on the tracts the 1-mile circle touches). src/site/03_check_scenario_shares.py recomputes the examples in Python.
+ * Python on full-resolution polygons) and moves by the share of the tract the WHOLE scenario newly uncovers (`lost`) minus the share it
+ * newly covers (`gained`), both measured from the combined sets of stores in geo.scenarioChange, never by adding up single changes.
+ * src/site/03_check_scenario_shares.py recomputes examples, including multi-change ones, from scratch in Python.
  */
 import type { Change } from "./geo";
 import type { TractsFile } from "./types";
@@ -16,14 +17,13 @@ export interface TractShift {
   flaggedAfter: boolean;
 }
 
-export function tractShifts(tracts: TractsFile, change: Change, kind: "add" | "close", mostlyOver: number): TractShift[] {
-  const moved = new Map(change.tracts.map((t) => [t.geoid, t.share]));
-  const sign = kind === "add" ? -1 : 1; // a new store shrinks the uncovered share; a closure grows it
+export function tractShifts(tracts: TractsFile, lost: Change, gained: Change, mostlyOver: number): TractShift[] {
+  const up = new Map(lost.tracts.map((t) => [t.geoid, t.share]));
+  const down = new Map(gained.tracts.map((t) => [t.geoid, t.share]));
   return tracts.features.flatMap(({ properties: p }) => {
-    const share = moved.get(p.geoid);
-    if (share == null) return [];
+    if (!up.has(p.geoid) && !down.has(p.geoid)) return [];
     // four decimals, as in the export, so the highlight rule is applied to the same precision
-    const after = Math.round(Math.min(1, Math.max(0, p.uncovered_share + sign * share)) * 1e4) / 1e4;
+    const after = Math.round(Math.min(1, Math.max(0, p.uncovered_share + (up.get(p.geoid) ?? 0) - (down.get(p.geoid) ?? 0))) * 1e4) / 1e4;
     if (after === p.uncovered_share) return [];
     return [{ geoid: p.geoid, name: p.name, before: p.uncovered_share, after, flaggedBefore: p.low_income_uncovered, flaggedAfter: p.low_income === true && after > mostlyOver }];
   });

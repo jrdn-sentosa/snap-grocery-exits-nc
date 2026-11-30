@@ -66,30 +66,30 @@ function windForD3(rings: GeoJSON.Position[][]): GeoJSON.Position[][] {
   });
 }
 
-/**
- * The part of a 1-mile circle around `center` that no other grocery circle covers: what closing the store there would uncover, or
- * what opening one there would newly cover (the same area). `excludeId` removes the closing store from the others.
- */
-export function coverageChange(center: LonLat, cov: Coverage, tracts: TractsFile, excludeId?: string): Change {
-  const r = cov.radius_mi;
-  let rest: Poly | null = mileCircle(center, r);
-  const others = groceryPoints(cov, excludeId).filter((p) => miles(center, p) < 2 * r + 0.01);
-  if (others.length) rest = difference(featureCollection([rest, ...others.map((p) => mileCircle(p, r))])) as Poly | null;
-
+/** Measure disjoint pieces of ground tract by tract: per-tract shares, household estimates and one MultiPolygon for the map. */
+function measure(pieces: Poly[], tracts: TractsFile): Change {
   const out: Change = { areaSqMi: 0, snapHouseholds: 0, noCarHouseholds: 0, tractsMissingCounts: 0, tracts: [], geometry: null };
-  if (!rest) return out;
-  const [ax0, ay0, ax1, ay1] = bounds(rest.geometry);
-  const pieces: GeoJSON.Position[][][] = [];
+  if (!pieces.length) return out;
+  const boxes = pieces.map((p) => bounds(p.geometry));
+  const drawn: GeoJSON.Position[][][] = [];
   let sqm = 0;
   for (const f of tracts.features) {
     const g = f.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
     const [x0, y0, x1, y1] = bounds(g);
-    if (x1 < ax0 || x0 > ax1 || y1 < ay0 || y0 > ay1) continue;
     const tract: Poly = { type: "Feature", properties: {}, geometry: g };
-    const piece = intersect(featureCollection([rest, tract])) as Poly | null;
-    if (!piece) continue;
-    const a = area(piece);
-    if (a < 50) continue; // slivers along shared edges (under 50 square metres)
+    let a = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      const [ax0, ay0, ax1, ay1] = boxes[i];
+      if (x1 < ax0 || x0 > ax1 || y1 < ay0 || y0 > ay1) continue;
+      const part = intersect(featureCollection([pieces[i], tract])) as Poly | null;
+      if (!part) continue;
+      const pa = area(part);
+      if (pa < 50) continue; // slivers along shared edges (under 50 square metres)
+      a += pa;
+      const polys = part.geometry.type === "Polygon" ? [part.geometry.coordinates] : part.geometry.coordinates;
+      drawn.push(...polys.map(windForD3));
+    }
+    if (a === 0) continue;
     const share = Math.min(1, a / area(tract));
     const { snap_households: snap, no_car_households: car } = f.properties;
     if (snap == null || car == null) out.tractsMissingCounts++;
@@ -97,12 +97,45 @@ export function coverageChange(center: LonLat, cov: Coverage, tracts: TractsFile
     out.noCarHouseholds += share * (car ?? 0);
     out.tracts.push({ geoid: f.properties.geoid, share });
     sqm += a;
-    const polys = piece.geometry.type === "Polygon" ? [piece.geometry.coordinates] : piece.geometry.coordinates;
-    pieces.push(...polys.map(windForD3));
   }
   out.areaSqMi = sqm / SQM_PER_SQMI;
-  out.geometry = pieces.length ? { type: "MultiPolygon", coordinates: pieces } : null;
+  out.geometry = drawn.length ? { type: "MultiPolygon", coordinates: drawn } : null;
   return out;
+}
+
+/**
+ * A whole scenario at once. Coverage on the score date is every NC and SC grocery circle (B); in the scenario it is B without the closed
+ * stores and with the added ones (S). `lost` measures B minus S (ground newly more than 1 mile from any SNAP grocery) and `gained` S minus B
+ * (ground newly within 1 mile), both from the combined sets, so two neighbouring closures that only leave a gap together show that gap.
+ * Each is cut into disjoint pieces (every circle minus the scenario's other circles and minus the earlier pieces' circles), so no ground is
+ * counted twice and a tract's change is the sum of its pieces.
+ */
+export function scenarioChange(cov: Coverage, tracts: TractsFile, closedIds: string[], added: LonLat[]): { lost: Change; gained: Change } {
+  const r = cov.radius_mi;
+  const closed = cov.groceries.filter((g) => closedIds.includes(g[0])).map((g): LonLat => [g[1], g[2]]);
+  const before = groceryPoints(cov);
+  const after = [...cov.groceries.filter((g) => !closedIds.includes(g[0])).map((g): LonLat => [g[1], g[2]]), ...cov.sc_groceries, ...added];
+  const near = (c: LonLat, pts: LonLat[]) => pts.filter((p) => miles(c, p) < 2 * r + 0.01);
+  function pieces(centres: LonLat[], against: LonLat[]): Poly[] {
+    const out: Poly[] = [];
+    centres.forEach((c, i) => {
+      const cut = [...near(c, against), ...near(c, centres.slice(0, i))].map((p) => mileCircle(p, r));
+      const piece = cut.length ? (difference(featureCollection([mileCircle(c, r), ...cut])) as Poly | null) : mileCircle(c, r);
+      if (piece) out.push(piece);
+    });
+    return out;
+  }
+  return { lost: measure(pieces(closed, after), tracts), gained: measure(pieces(added, before), tracts) };
+}
+
+/** Miles from a point to the nearest NC SNAP grocery in the scenario (score-date stores minus the closed ones, plus the added ones),
+ *  leaving out `selfId` / `selfAt`. North Carolina only, like the receipt distances and the model inputs. null when there is none. */
+export function nextGroceryMi(at: LonLat, cov: Coverage, closedIds: string[], added: LonLat[], self?: { id?: string; at?: LonLat }): number | null {
+  const pts = [
+    ...cov.groceries.filter((g) => !closedIds.includes(g[0]) && g[0] !== self?.id).map((g): LonLat => [g[1], g[2]]),
+    ...added.filter((p) => !(self?.at && p[0] === self.at[0] && p[1] === self.at[1])),
+  ];
+  return pts.length ? Math.min(...pts.map((p) => miles(at, p))) : null;
 }
 
 /** The Mecklenburg tract containing a point, if any. */

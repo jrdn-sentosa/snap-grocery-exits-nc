@@ -7,8 +7,9 @@ import type { Meta, Prediction, Store, Tier } from "./types";
 import { DEFAULT_YEAR, YEARS, type Year } from "./years";
 
 /** How a store's predicted risk level differs from the previous year's list. A difference in the model's prediction, not an explanation. */
-/** "not_scored": this year's or the previous year's score is missing (incomplete USDA data, e.g. no chain size), so there is no level to compare */
-export type Change = "new_store" | "new_high" | "up" | "down" | "same" | "not_scored";
+/** A score can be missing when the USDA data are incomplete (e.g. no chain size): "not_scored" = missing this year,
+ *  "not_scored_before" = missing in the previous year. Either way there is no level to compare. */
+export type Change = "new_store" | "new_high" | "up" | "down" | "same" | "not_scored" | "not_scored_before";
 export const CHANGE_LABEL: Record<Change, string> = {
   new_store: "New store",
   new_high: "New to high risk",
@@ -16,6 +17,7 @@ export const CHANGE_LABEL: Record<Change, string> = {
   down: "Moved down",
   same: "No change",
   not_scored: "Not scored",
+  not_scored_before: "Not scored in the previous year", // shown as "Not scored in <year>" by changeLabel()
 };
 
 export interface Row {
@@ -31,9 +33,13 @@ export interface Row {
   change?: Change;
 }
 
+/** The words shown for a change; "Not scored in 2024" names the previous year. */
+export const changeLabel = (c: Change, prevYear: number) => (c === "not_scored_before" ? `Not scored in ${prevYear}` : CHANGE_LABEL[c]);
+
 export function changeOf(now: Tier | undefined, before: Tier | undefined, wasListed: boolean): Change {
   if (!wasListed) return "new_store";
-  if (!now || !before) return "not_scored";
+  if (!now) return "not_scored";
+  if (!before) return "not_scored_before";
   if (now === "high" && before !== "high") return "new_high";
   if (TIER_ORDER[now] < TIER_ORDER[before]) return "up";
   if (TIER_ORDER[now] > TIER_ORDER[before]) return "down";

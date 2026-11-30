@@ -1,7 +1,7 @@
 "use client";
 
 import { reveal } from "@/lib/reveal";
-import { ArrowDown, ArrowRight, Plus, RotateCcw, Search } from "lucide-react";
+import { ArrowDown, ArrowRight, Plus, RotateCcw, Search, Store as StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { HeroMap } from "@/components/site/hero-map";
@@ -19,14 +19,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { typicalChainSize } from "@/lib/check";
 import { useCoverage, useTracts } from "@/lib/data";
 import { useRows, type Row } from "@/lib/derived";
-import { useSimulator } from "@/lib/simulator";
+import { MAX_CHANGES, useSimulator } from "@/lib/simulator";
+import { ReasonButton } from "@/components/site/reason-button";
+import { tractAt } from "@/lib/geo";
 import { YearControl } from "@/components/site/year-control";
 import { MAP_TOOLS_YEAR, outcomeStatus, setYear, useYear, withYear, yearDate } from "@/lib/years";
 import { tractShifts } from "@/lib/scenario-shares";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TYPE_ORDER, TYPE_SHORT, fmtInt, fmtPct, titleCase } from "@/lib/format";
 import { type ShadeMode } from "@/lib/shading";
-import type { Tier } from "@/lib/types";
+import type { LonLat, Tier } from "@/lib/types";
 
 export default function Home() {
   const year = useYear();
@@ -58,9 +60,10 @@ export default function Home() {
   const selectedId = known(picked) ?? known(urlId) ?? (rows.find((r) => r.pred) ?? rows[0])?.store.record_id ?? null;
   const coverage = useCoverage();
   const sim = useSimulator(tools ? rows : [], tracts.data, coverage.data);
+  // The draft's latitude/longitude is the spot picked for "Add a store here": a click on open map, a census tract, or typed in the form.
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [adding, setAdding] = useState<"closed" | "form" | "map">("closed");
-  const addButton = useRef<HTMLButtonElement>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const simStatus = coverage.error || tracts.error ? "error" : coverage.data && tracts.data ? "ready" : "loading";
   function retryMapData() {
     if (coverage.error) coverage.retry();
@@ -70,32 +73,52 @@ export default function Home() {
     sim.reset();
     setAdding("closed");
     setDraft(EMPTY_DRAFT);
-    addButton.current?.focus();
+    toolsRef.current?.focus();
   }
-  const closeButton = (row: Row) => (
-    <CloseStoreButton
-      row={row}
-      active={sim.scenario?.kind === "close" && sim.scenario.id === row.store.record_id}
-      status={simStatus}
-      onRetry={retryMapData}
-      onClose={() => {
-        setAdding("closed");
-        sim.close(row.store.record_id);
-      }}
-    />
-  );
-  const overlay: Overlay | null =
-    sim.result?.kind === "close" && sim.result.counted
-      ? { tone: "lost", geometry: sim.result.change.geometry, center: [sim.result.row.store.lon!, sim.result.row.store.lat!], closedId: sim.result.row.store.record_id }
-      : sim.result?.kind === "add"
-        ? { tone: "gained", geometry: sim.result.change.geometry, center: [sim.result.store.lon, sim.result.store.lat] }
-        : null;
-  // the coverage layer under the scenario; empty again after Reset, which restores the exported shading
+  const spotLat = Number(draft.lat);
+  const spotLon = Number(draft.lon);
+  const spot: LonLat | null = draft.lat.trim() && draft.lon.trim() && Number.isFinite(spotLat) && Number.isFinite(spotLon) ? [spotLon, spotLat] : null;
+  const spotTract = spot && tracts.data ? tractAt(spot, tracts.data) : undefined;
+  const LIMIT = `Limit of ${MAX_CHANGES} changes reached`;
+  const LOADING = "Loading what-if map data…";
+  // why "Add a store here" is unavailable, or null when it can be used
+  const addReason = simStatus === "loading" ? LOADING : simStatus === "error" ? "The what-if map data did not load" : sim.full ? LIMIT : !spot ? "Click the map to pick a spot, or choose a tract" : !spotTract ? "Outside Mecklenburg County" : null;
+  // why "What if this store closed?" is unavailable for a store, or null
+  const closeReason = (row: Row | undefined) =>
+    !row
+      ? "Select a store on the map or in the list"
+      : simStatus === "loading"
+        ? LOADING
+        : row.store.lat == null || row.store.lon == null
+          ? "No map location for this store"
+          : sim.isClosed(row.store.record_id)
+            ? "Already closed in this scenario"
+            : sim.full
+              ? LIMIT
+              : null;
+  const closeStore = (row: Row) => {
+    setAdding("closed");
+    sim.close(row.store.record_id);
+  };
+  const closeButton = (row: Row) => <CloseStoreButton row={row} reason={closeReason(row)} error={simStatus === "error"} onRetry={retryMapData} onClose={() => closeStore(row)} />;
+  // the coverage layer under the scenario; empty again after Reset all, which restores the exported shading
   const result = sim.result;
+  const lastItem = sim.items[sim.items.length - 1];
+  const lastRow = lastItem?.kind === "close" ? rows.find((r) => r.store.record_id === lastItem.recordId) : undefined;
+  const overlay: Overlay | null = sim.items.length
+    ? {
+        lost: result?.ok ? result.lost.geometry : null,
+        gained: result?.ok ? result.gained.geometry : null,
+        closedIds: sim.items.flatMap((i) => (i.kind === "close" ? [i.recordId] : [])),
+        added: sim.items.flatMap((i): LonLat[] => (i.kind === "add" ? [[i.store.lon, i.store.lat]] : [])),
+        focus: lastItem?.kind === "add" ? [lastItem.store.lon, lastItem.store.lat] : lastRow?.store.lon != null ? [lastRow.store.lon, lastRow.store.lat!] : null,
+      }
+    : null;
   const tractData = tracts.data;
+  const tractOptions = useMemo(() => (tractData ? tractData.features.map((x) => x.properties).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })) : []), [tractData]);
   const mostlyOver = meta.data?.coverage.mostly_uncovered_over ?? 0.5;
-  const shifts = useMemo(() => (tractData && result && result.kind !== "failed" ? tractShifts(tractData, result.change, result.kind, mostlyOver) : []), [tractData, result, mostlyOver]);
-  const scenarioKind = result && result.kind !== "failed" ? result.kind : null;
+  const shifts = useMemo(() => (tractData && result?.ok ? tractShifts(tractData, result.lost, result.gained, mostlyOver) : []), [tractData, result, mostlyOver]);
+  const scenarioCounts = result ? { added: result.added, closed: result.closed } : null;
   const moved = new Map(shifts.map((s) => [s.geoid, s]));
   const highlighted = (tractData?.features ?? [])
     .map((f) => {
@@ -105,7 +128,6 @@ export default function Home() {
     .filter((p) => p.low_income_uncovered)
     .sort((a, b) => b.uncovered_share - a.uncovered_share);
   function select(id: string) {
-    if (sim.scenario?.kind === "close" && sim.scenario.id !== id) sim.reset(); // the scenario belongs to the store it was run on
     setPicked(id);
     history.replaceState(null, "", withYear(`/?store=${id}`, year));
   }
@@ -243,29 +265,56 @@ export default function Home() {
                   to use them.
                 </p>
               )}
-              <div className={`mt-3 flex flex-wrap items-center gap-2 ${tools ? "" : "hidden"}`}>
-                <button
-                  ref={addButton}
-                  type="button"
-                  disabled={simStatus !== "ready"}
-                  onClick={() => setAdding("form")}
-                  className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-md bg-forest px-4 text-sm font-medium text-paper-light hover:bg-forest-dark disabled:opacity-60"
-                >
-                  <Plus className="size-4" aria-hidden /> Add a store here
-                </button>
-                {(sim.scenario || adding === "map") && (
-                  <button type="button" onClick={resetScenario} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 text-sm hover:bg-paper">
-                    <RotateCcw className="size-4" aria-hidden /> Reset
-                  </button>
-                )}
-                {simStatus === "loading" && <span role="status" className="text-sm text-ink-2">Loading what-if map data…</span>}
+              <div ref={toolsRef} tabIndex={-1} role="group" aria-label="What-if tools" className={`mt-3 space-y-2 outline-none ${tools ? "" : "hidden"}`} data-sim-tools>
+                <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                  <ReasonButton reason={addReason} onClick={() => setAdding("form")} enabledClass="btn-primary bg-forest text-paper-light hover:bg-forest-dark">
+                    <Plus className="size-4" aria-hidden /> Add a store here
+                  </ReasonButton>
+                  <ReasonButton reason={closeReason(selected)} onClick={() => selected && closeStore(selected)} enabledClass="border-2 border-ink bg-paper-light hover:bg-paper">
+                    <StoreIcon className="size-4" aria-hidden /> What if the selected store closed?
+                  </ReasonButton>
+                  {(sim.items.length > 0 || adding === "map") && (
+                    <button type="button" onClick={resetScenario} className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 text-sm hover:bg-paper">
+                      <RotateCcw className="size-4" aria-hidden /> Reset all
+                    </button>
+                  )}
+                </div>
+                {/* the spot for a new store: a click on open map, or (keyboard) a census tract */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                  <label htmlFor="spot-tract" className="label-mono text-ink-2">
+                    Spot for a new store
+                  </label>
+                  <select
+                    id="spot-tract"
+                    value={spotTract?.geoid ?? ""}
+                    disabled={!tracts.data}
+                    onChange={(e) => {
+                      const p = tracts.data?.features.find((x) => x.properties.geoid === e.target.value)?.properties;
+                      setDraft((d) => (p ? { ...d, lon: String(p.center[0]), lat: String(p.center[1]) } : { ...d, lon: "", lat: "" }));
+                    }}
+                    className="min-h-11 max-w-full rounded-md border border-rule bg-paper-light px-2 text-sm"
+                  >
+                    <option value="">— click the map, or choose a tract —</option>
+                    {tractOptions.map((p) => (
+                      <option key={p.geoid} value={p.geoid}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  {spot && (
+                    <span data-spot-text>
+                      Picked {spot[1].toFixed(4)}, {spot[0].toFixed(4)}
+                      {spotTract ? ` · ${spotTract.name}` : " · outside Mecklenburg County"}
+                    </span>
+                  )}
+                </div>
                 {simStatus === "error" && (
-                  <span role="alert" className="text-sm text-tomato">
+                  <p role="alert" className="text-sm text-tomato">
                     The what-if map data did not load.{" "}
                     <button type="button" onClick={retryMapData} className="min-h-11 underline underline-offset-2">
                       Try again
                     </button>
-                  </span>
+                  </p>
                 )}
               </div>
               {adding === "map" && (
@@ -294,13 +343,14 @@ export default function Home() {
                       overlay={overlay}
                       shifts={shifts}
                       onPlace={
-                        adding === "map"
+                        tools && simStatus === "ready"
                           ? ([lon, lat]) => {
                               setDraft((d) => ({ ...d, lon: String(lon), lat: String(lat) }));
-                              setAdding("form");
+                              if (adding === "map") setAdding("form");
                             }
                           : undefined
                       }
+                      spot={tools ? spot : null}
                       className="h-full w-full"
                       showOutcome={pastYear}
                     />
@@ -334,21 +384,30 @@ export default function Home() {
                       <span aria-hidden className="inline-block size-4 rounded-full border-[2.5px] bg-paper-light" style={{ borderColor: LOST_RING }} /> {LOST_LABEL}
                     </span>
                   )}
-                  {overlay && (
+                  {overlay?.lost && (
                     <span className="flex items-center gap-1.5">
-                      <span aria-hidden className={`inline-block size-3.5 border-[3px] ${overlay.tone === "lost" ? "border-[#2d1a57]" : "border-[#064e48]"}`} />
-                      {overlay.tone === "lost" ? "Would newly be beyond 1 mile" : "Would newly be within 1 mile"}
+                      <span aria-hidden className="inline-block size-3.5 border-[3px] border-[#2d1a57]" /> Would newly be beyond 1 mile
+                    </span>
+                  )}
+                  {overlay?.gained && (
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="inline-block size-3.5 border-[3px] border-[#064e48]" /> Would newly be within 1 mile
+                    </span>
+                  )}
+                  {tools && spot && (
+                    <span className="flex items-center gap-1.5">
+                      <span aria-hidden className="inline-block size-3 rotate-45 border-2 border-dashed border-[#064e48] bg-paper-light" /> Picked spot for a new store
                     </span>
                   )}
                 </div>
               </figure>
               <div className="mt-3">
-                <ShadeLegend mode={mode} scenario={scenarioKind} changed={shifts.length} />
+                <ShadeLegend mode={mode} scenario={scenarioCounts} changed={shifts.length} />
               </div>
               {mode === "desert" && meta.data && tracts.data && (
                 <details className="mt-3 border border-rule bg-paper-light px-3 py-2 text-sm">
                   <summary className="min-h-8 cursor-pointer font-medium">
-                    {highlighted.length} highlighted tracts, as a list{scenarioKind && ` (scenario; ${meta.data.coverage.tracts_highlighted} on ${yearDate(MAP_TOOLS_YEAR)})`}
+                    {highlighted.length} highlighted tracts, as a list{scenarioCounts && ` (scenario; ${meta.data.coverage.tracts_highlighted} on ${yearDate(MAP_TOOLS_YEAR)})`}
                   </summary>
                   <ul className="mt-2 divide-y divide-rule">
                     {highlighted.map((p) => (
@@ -376,8 +435,10 @@ export default function Home() {
             </div>
 
             <aside aria-label="Selected store" className="min-w-0">
-              {sim.scenario && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
-              {sim.result && <ScenarioPanel result={sim.result} shifts={shifts} score={sim.score} typical={meta.data?.type_rates.by_type} onReset={resetScenario} onRetry={sim.retryScore} />}
+              {sim.items.length > 0 && !sim.result && <Skeleton className="mb-6 h-40 w-full" />}
+              {sim.result && (
+                <ScenarioPanel result={sim.result} shifts={shifts} scores={sim.scores} typical={meta.data?.type_rates.by_type} onRemove={sim.remove} onReset={resetScenario} onRetry={sim.retryScore} />
+              )}
               {selected ? <Receipt row={selected} scoresLoading={scoring} closeAction={tools ? closeButton(selected) : undefined} year={year} acsYears={acsYears} /> : <ReceiptSkeleton />}
             </aside>
           </div>
@@ -444,6 +505,7 @@ export default function Home() {
           onAdd={(store) => {
             setAdding("closed");
             sim.add(store);
+            setDraft((d) => ({ ...d, lat: "", lon: "" })); // the next store needs its own spot
           }}
         />
       )}

@@ -4,10 +4,15 @@
 
 The browser adjusts the exported shares by the area a scenario covers or uncovers, measured on the simplified map polygons. Here
 every tract is recomputed from scratch with the export's own function (coverage.uncovered_share) on full-resolution TIGER polygons,
-using the committed grocery points with one store removed or added.
+using the committed grocery points with the scenario applied: one store removed or added, or (kind "scenario") several stores removed
+and several added at once. A multi-change scenario is recomputed from the combined set of stores, never by adding up single changes, so
+it checks that the browser does the same (e.g. two neighboring closures that only leave a gap together).
+
+The browser results come from frontend/tests/scenario-shares.mjs, which runs the scenarios on the site and reads the map.
 
 results.json: [{"kind": "close", "record_id": "...", "label": "...", "shares": {geoid: share}, "flagged": [geoid]},
-               {"kind": "add", "lon": -80.9, "lat": 35.2, ...}]
+               {"kind": "add", "lon": -80.9, "lat": 35.2, ...},
+               {"kind": "scenario", "closed": ["record id", ...], "added": [[lon, lat], ...], ...}]
 `shares` and `flagged` are read from the map after the scenario; an entry with kind "none" is the map with no scenario.
 Needs data/raw/ (the 2020 tract shapefile). Exits non-zero if any share differs by more than TOLERANCE or any highlight differs.
 """
@@ -40,7 +45,8 @@ def main() -> None:
     full = full[full["COUNTYFP"] == COUNTY_FIPS][["GEOID", "geometry"]]
 
     def shares(nc: list, added: list | None = None) -> pd.Series:
-        rows = [(r[2], r[1]) for r in nc] + [(r[1], r[0]) for r in points["sc_groceries"]] + ([(added[1], added[0])] if added else [])
+        """Uncovered shares with the NC points `nc`, all SC points and the added [lon, lat] points, recomputed from scratch."""
+        rows = [(r[2], r[1]) for r in nc] + [(r[1], r[0]) for r in points["sc_groceries"]] + [(a[1], a[0]) for a in (added or [])]
         return cov.uncovered_share(full, pd.DataFrame(rows, columns=["latitude", "longitude"]))
 
     base = shares(points["groceries"])
@@ -49,7 +55,9 @@ def main() -> None:
         if r["kind"] == "close":
             want = shares([g for g in points["groceries"] if g[0] != r["record_id"]])
         elif r["kind"] == "add":
-            want = shares(points["groceries"], [r["lon"], r["lat"]])
+            want = shares(points["groceries"], [[r["lon"], r["lat"]]])
+        elif r["kind"] == "scenario":   # several changes at once: all closed stores removed and all added stores included together
+            want = shares([g for g in points["groceries"] if g[0] not in set(r["closed"])], r["added"])
         else:
             want = base
         got = pd.Series({k: float(v) for k, v in r["shares"].items()}).reindex(want.index)

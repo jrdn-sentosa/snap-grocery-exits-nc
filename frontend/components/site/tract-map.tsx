@@ -11,14 +11,18 @@ import type { Row } from "@/lib/derived";
 import type { TractShift } from "@/lib/scenario-shares";
 import type { LonLat, Tier, TractsFile } from "@/lib/types";
 
-/** What a simulator scenario draws on the map. */
+/** What a simulator scenario (one or more changes) draws on the map. */
 export interface Overlay {
-  /** "lost": would newly be beyond 1 mile (a store closed); "gained": newly within 1 mile (a store added) */
-  tone: "lost" | "gained";
-  geometry: GeoJSON.MultiPolygon | null;
-  center: LonLat;
-  /** the store removed in a close scenario: its dot is crossed out and its 1-mile circle is gone */
-  closedId?: string;
+  /** ground that would newly be beyond 1 mile of any SNAP grocery, for the whole scenario */
+  lost: GeoJSON.MultiPolygon | null;
+  /** ground that would newly be within 1 mile, for the whole scenario */
+  gained: GeoJSON.MultiPolygon | null;
+  /** closed stores: their dots are crossed out and they get no 1-mile circle */
+  closedIds: string[];
+  /** added stores: a diamond and a dashed 1-mile circle each */
+  added: LonLat[];
+  /** the latest change, brought into view */
+  focus: LonLat | null;
 }
 const TONE = { lost: { fill: "#4b2e83", stroke: "#2d1a57" }, gained: { fill: "#0f766e", stroke: "#064e48" } };
 
@@ -49,12 +53,14 @@ interface Props {
   onPlace?: (at: LonLat) => void;
   /** past years (2022-2024): ring the stores that lost SNAP within 12 months */
   showOutcome?: boolean;
+  /** the spot picked for "Add a store here", not yet added */
+  spot?: LonLat | null;
 }
 
 /** ring around a store that lost SNAP within 12 months (past years only; the what-if overlay that uses this purple is 2026-only) */
 export const LOST_RING = "#4b2e83";
 
-export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, className, overlay, shifts, onPlace, showOutcome }: Props) {
+export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSelect, className, overlay, shifts, onPlace, showOutcome, spot }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
@@ -82,19 +88,20 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     [rows, projection],
   );
   const selected = pts.find((p) => p.r.store.record_id === selectedId);
-  // the 1-mile circle: around the added store, otherwise around the selected one; a closed store has none
-  const ringAt: LonLat | null =
-    overlay?.tone === "gained" ? overlay.center : selected && selected.r.store.record_id !== overlay?.closedId ? [selected.r.store.lon!, selected.r.store.lat!] : null;
-  const ringLon = ringAt?.[0];
-  const ringLat = ringAt?.[1];
-  const ring = useMemo(() => {
-    if (ringLon == null || ringLat == null) return null;
-    const c = geoCircle().center([ringLon, ringLat]).radius(MILE_DEG).precision(2)();
-    return pathGen(c as never);
-  }, [ringLon, ringLat, pathGen]);
-  const changed = overlay?.geometry;
-  const changedPath = useMemo(() => (changed ? pathGen(changed as never) : null), [changed, pathGen]);
-  const marker = overlay ? projection(overlay.center) : null;
+  // dashed 1-mile circles: around the selected store (unless it is closed in the scenario) and around every added store
+  const closedIds = overlay?.closedIds;
+  const ringCentres = useMemo(() => {
+    const out: LonLat[] = [];
+    if (selected && !closedIds?.includes(selected.r.store.record_id)) out.push([selected.r.store.lon!, selected.r.store.lat!]);
+    return [...out, ...(overlay?.added ?? [])];
+  }, [selected, closedIds, overlay?.added]);
+  const rings = useMemo(() => ringCentres.map((c) => pathGen(geoCircle().center(c).radius(MILE_DEG).precision(2)() as never)).filter((d): d is string => !!d), [ringCentres, pathGen]);
+  const lostGeo = overlay?.lost;
+  const gainedGeo = overlay?.gained;
+  const lostPath = useMemo(() => (lostGeo ? pathGen(lostGeo as never) : null), [lostGeo, pathGen]);
+  const gainedPath = useMemo(() => (gainedGeo ? pathGen(gainedGeo as never) : null), [gainedGeo, pathGen]);
+  const markers = (overlay?.added ?? []).map((c) => projection(c)).filter((p): p is [number, number] => !!p);
+  const spotAt = spot ? projection(spot) : null;
 
   useEffect(() => {
     if (!svgRef.current) return;
@@ -127,9 +134,9 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId]);
 
-  // bring a new scenario into view
-  const cx = overlay?.center[0];
-  const cy = overlay?.center[1];
+  // bring the latest change into view
+  const cx = overlay?.focus?.[0];
+  const cy = overlay?.focus?.[1];
   useEffect(() => {
     if (cx == null || cy == null || !svgRef.current || !zoomRef.current) return;
     const p = projection([cx, cy]);
@@ -143,8 +150,10 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
     const at = projection.invert?.([(mx - t.x) / t.k, (my - t.y) / t.k]);
     if (at) onPlace([Math.round(at[0] * 1e5) / 1e5, Math.round(at[1] * 1e5) / 1e5]);
   }
-  const pick = (id: string) => {
-    if (!onPlace) onSelect?.(id);
+  // a store dot always selects that store; only a click on open map picks a spot
+  const pick = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    onSelect?.(id);
   };
 
   const tf = `translate(${t.x} ${t.y}) scale(${t.k})`;
@@ -186,13 +195,18 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
               </path>
             ))}
           {/* the changed ground is outlined (a light halo under a colored line), so the new tract shading shows through it */}
-          {overlay && changedPath && (
-            <>
-              <path d={changedPath} fill="none" stroke="#fffdf7" strokeWidth={5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-              <path d={changedPath} fill={TONE[overlay.tone].fill} fillOpacity={0.08} stroke={TONE[overlay.tone].stroke} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-change={overlay.tone} />
-            </>
-          )}
-          {ring && <path d={ring} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" data-ring />}
+          {(["lost", "gained"] as const).map((tone) => {
+            const d = tone === "lost" ? lostPath : gainedPath;
+            return d ? (
+              <g key={tone}>
+                <path d={d} fill="none" stroke="#fffdf7" strokeWidth={5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <path d={d} fill={TONE[tone].fill} fillOpacity={0.08} stroke={TONE[tone].stroke} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" data-change={tone} />
+              </g>
+            ) : null;
+          })}
+          {rings.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="#1c2b22" strokeWidth={1.5} strokeDasharray="5 4" vectorEffect="non-scaling-stroke" data-ring />
+          ))}
           {pts.map(({ r, x, y }) => {
             const d = DOT[r.pred?.tier ?? "none"];
             const dim = matchIds && !matchIds.has(r.store.record_id);
@@ -202,10 +216,10 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
               {showOutcome && r.outcome === 1 && (
                 <>
                   <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 6) / Math.sqrt(t.k)} fill="none" stroke="#fffdf7" strokeWidth={5 / Math.sqrt(t.k)} aria-hidden />
-                  <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 6) / Math.sqrt(t.k)} fill="none" stroke={LOST_RING} strokeWidth={2.5 / Math.sqrt(t.k)} onClick={() => pick(r.store.record_id)} className="cursor-pointer" data-lost aria-hidden />
+                  <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 6) / Math.sqrt(t.k)} fill="none" stroke={LOST_RING} strokeWidth={2.5 / Math.sqrt(t.k)} onClick={(e) => pick(r.store.record_id, e)} className="cursor-pointer" data-lost aria-hidden />
                 </>
               )}
-              <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={() => pick(r.store.record_id)} className="cursor-pointer" aria-hidden />
+              <circle cx={x} cy={y} r={((isSel ? d.r + 2 : d.r) + 2.5) / Math.sqrt(t.k)} fill="#fffdf7" opacity={0.9} onClick={(e) => pick(r.store.record_id, e)} className="cursor-pointer" aria-hidden />
               <circle
                 cx={x}
                 cy={y}
@@ -215,21 +229,25 @@ export function TractMap({ tracts, mode, rows = [], selectedId, matchIds, onSele
                 strokeWidth={(isSel ? 2.5 : 1.5) / Math.sqrt(t.k)}
                 strokeDasharray={r.pred ? undefined : "2 2"}
                 className="cursor-pointer"
-                onClick={() => pick(r.store.record_id)}
+                onClick={(e) => pick(r.store.record_id, e)}
                 aria-hidden
               />
-              {r.store.record_id === overlay?.closedId && (
+              {overlay?.closedIds.includes(r.store.record_id) && (
                 <path d={`M ${x - 11 / Math.sqrt(t.k)} ${y - 11 / Math.sqrt(t.k)} l ${22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)} m 0 ${-22 / Math.sqrt(t.k)} l ${-22 / Math.sqrt(t.k)} ${22 / Math.sqrt(t.k)}`} stroke="#1c2b22" strokeWidth={4 / Math.sqrt(t.k)} data-closed />
               )}
               </g>
             );
           })}
-          {overlay?.tone === "gained" && marker && (
-            <rect x={marker[0] - 8 / Math.sqrt(t.k)} y={marker[1] - 8 / Math.sqrt(t.k)} width={16 / Math.sqrt(t.k)} height={16 / Math.sqrt(t.k)} transform={`rotate(45 ${marker[0]} ${marker[1]})`} fill={TONE.gained.fill} stroke="#fffdf7" strokeWidth={2.5 / Math.sqrt(t.k)} data-added />
+          {markers.map((m, i) => (
+            <rect key={i} x={m[0] - 8 / Math.sqrt(t.k)} y={m[1] - 8 / Math.sqrt(t.k)} width={16 / Math.sqrt(t.k)} height={16 / Math.sqrt(t.k)} transform={`rotate(45 ${m[0]} ${m[1]})`} fill={TONE.gained.fill} stroke="#fffdf7" strokeWidth={2.5 / Math.sqrt(t.k)} data-added />
+          ))}
+          {/* the picked spot, not yet added: a hollow diamond */}
+          {spotAt && (
+            <rect x={spotAt[0] - 9 / Math.sqrt(t.k)} y={spotAt[1] - 9 / Math.sqrt(t.k)} width={18 / Math.sqrt(t.k)} height={18 / Math.sqrt(t.k)} transform={`rotate(45 ${spotAt[0]} ${spotAt[1]})`} fill="#fffdf7" fillOpacity={0.6} stroke={TONE.gained.stroke} strokeWidth={2.5 / Math.sqrt(t.k)} strokeDasharray={`${4 / Math.sqrt(t.k)} ${3 / Math.sqrt(t.k)}`} data-spot />
           )}
         </g>
       </svg>
-      {!overlay && !onPlace && selected && pos && (
+      {!overlay && selected && pos && (
         <div
           className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-sm bg-ink px-2 py-1 text-xs text-paper-light"
           style={{ left: `${pos.left}%`, top: `${pos.top}%` }}
