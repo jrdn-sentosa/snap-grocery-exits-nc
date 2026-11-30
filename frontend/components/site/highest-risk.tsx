@@ -272,7 +272,7 @@ export function HighestRisk() {
                 <div className="border-t-8 border-ink bg-[#e3dccb] p-3 pb-4 shadow-[0_3px_0_#d8cfba]">
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     {slice.map((r, i) => (
-                      <ShelfTag key={r.store.record_id} row={r} rank={shelf * 5 + i + 1} year={year} prevYear={prevYear} />
+                      <ShelfTag key={r.store.record_id} row={r} rank={shelf * 5 + i + 1} year={year} />
                     ))}
                   </div>
                 </div>
@@ -330,7 +330,7 @@ export function HighestRisk() {
                         <span className="label-mono text-ink-2">{TIER_LABEL[p.tier]}</span>
                       </span>
                     </TableCell>
-                    {prevYear && <TableCell className="text-sm">{change ? CHANGE_LABEL[change] : "—"}</TableCell>}
+                    {prevYear && <TableCell className="text-sm">{change ? CHANGE_LABEL[change] : "Loading"}</TableCell>}
                     <TableCell className="text-sm">
                       {status === "known" ? (outcome === 1 ? <strong>Yes</strong> : outcome === 0 ? "No" : "—") : status === "incomplete" ? "Not fully known" : "Not yet known"}
                     </TableCell>
@@ -357,7 +357,7 @@ export function HighestRisk() {
         <div className="mt-6 max-w-3xl text-sm text-ink-2">
           <p>
             <strong className="text-ink">Change from {prevYear}</strong> compares each store’s predicted risk level with its level on the {prevYear} list: <em>New to high risk</em>,{" "}
-            <em>Moved up</em> or <em>Moved down</em> a level, <em>No change</em>, or <em>New store</em> (not on the {prevYear} list). These are differences in the model’s predictions between the two
+            <em>Moved up</em> or <em>Moved down</em> a level, <em>No change</em>, <em>New store</em> (not on the {prevYear} list), or <em>Not scored</em> (a score is missing in one of the two years). These are differences in the model’s predictions between the two
             lists, not explanations of why a store’s risk changed.
           </p>
           {gone.length > 0 && (

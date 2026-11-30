@@ -31,6 +31,8 @@ const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
 const OUTREACH_TABLE = "div.overflow-x-auto.border-t-2 table";
 const OUTREACH_ROWS = `${OUTREACH_TABLE} tbody tr`;
 const LOST_LABEL = "Lost SNAP within 12 months";
+// the only words the "Change from <year>" column may show
+const CHANGE_WORDS = ["New to high risk", "Moved up", "Moved down", "No change", "New store", "Not scored"];
 // the official pooled tier rates of the 2022-2024 test (docs/test_results.md), shown with the past-year outcomes
 const TIER_LINE = "In the 2022–2024 test, 11.1% of high-risk stores lost SNAP within a year, versus 3.1% of medium and 0.3% of low. Risk levels are likelihoods, not yes/no predictions.";
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
@@ -155,6 +157,9 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     }
     for (const w of ["caused by", "due to", "because of"]) ok(!text.toLowerCase().includes(w), `${L}: no causal wording "${w}"`);
     for (const w of ["correctly predicted", "wrong", "missed", "false positive", "true positive"]) ok(!text.toLowerCase().includes(w), `${L}: no right/wrong labels ("${w}")`);
+    // shelf tags carry no year-to-year change row (the change column is in the table only)
+    const tagText = (await page.locator("article.shelf-tag").allInnerTexts()).join("\n");
+    ok(tagText.length > 0 && !/vs\.\s*\d{4}/i.test(tagText) && !/no change|moved up|moved down|new to high risk/i.test(tagText), `${L}: shelf tags have no change row`);
     await page.getByRole("button", { name: /See all [0-9]+ stores in the table/ }).click();
     await page.locator(OUTREACH_ROWS).first().waitFor({ timeout: 30000 });
     const heads = await page.locator(`${OUTREACH_TABLE} thead th`).allInnerTexts();
@@ -181,8 +186,16 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     if (y === 2022) ok(col("Change from") === -1, `${L}: no change column for the first year`);
     else {
       const ch = await cells(col(`Change from ${y - 1}`));
-      ok(ch.length > 0 && ch.every((t) => ["New store", "New to high risk", "Moved up", "Moved down", "No change", "—"].includes(t)), `${L}: change column vs ${y - 1} uses the five labels`);
+      ok(ch.length > 0 && ch.every((t) => CHANGE_WORDS.includes(t)), `${L}: change column vs ${y - 1} uses only the six labels, never "—" (${[...new Set(ch)].join(", ")})`);
       ok(text.includes("not explanations"), `${L}: change note says these are not explanations`);
+      if (y === 2025) {
+        // El Tigre Mini Super #2 (1337966): on the 2024 list but not scored that year (no chain size), so 2025 has no level to compare
+        const more = page.getByRole("button", { name: /Show all [0-9]+ stores/ });
+        if (await more.count()) await more.click();
+        const row = page.locator(OUTREACH_ROWS).filter({ has: page.locator('a[href*="store=1337966"]') });
+        const changeCell = (await row.locator(`td:nth-child(${col("Change from 2024") + 1})`).innerText()).trim();
+        ok((await row.count()) === 1 && changeCell === "Not scored", `${L}: El Tigre Mini Super #2 (1337966) shows "Not scored" vs 2024 (got "${changeCell}")`);
+      }
     }
     if (vp === "desktop" && y !== 2026) {
       const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.getByRole("button", { name: /csv/i }).first().click()]);
