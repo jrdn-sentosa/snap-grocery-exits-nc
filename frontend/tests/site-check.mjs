@@ -136,9 +136,13 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
       // columns: year, scored, high risk, gap all, gap high, gap medium, gap low[, not scored]
       ok(trows.length === 5 && trows.every((r) => r[3] === r[4] + r[5] + r[6] + (r[7] ?? 0)), `${L}: table gap counts add up by risk level`);
       ok(trows.every(([yr, , hr, all, h, m, l]) => svgLabel.includes(`${yr}: ${hr} high-risk stores; ${all} stores would leave a gap if they closed (${h} high, ${m} medium, ${l} low`)), `${L}: svg label matches the table`);
-      const n = trows.reduce((a, r) => a + r[3], 0), hsum = trows.reduce((a, r) => a + r[4], 0), ml = trows.reduce((a, r) => a + r[5] + r[6], 0);
+      // the approved sentence, and the facts in the table that make it true: every year at least 90% medium or low, exactly one high in all
       const sentence = (await fig.locator("p.mt-3.text-sm").first().innerText()).trim();
-      ok(sentence.includes(`${ml} of ${n}`) && (hsum === 0 ? sentence.includes("None of the stores") : sentence.includes("rated high")), `${L}: sentence uses the table's totals (${ml} of ${n}, ${hsum} high): "${sentence}"`);
+      const highRows = trows.filter((r) => r[4] > 0);
+      const holds = trows.every((r) => r[3] === 0 || (r[5] + r[6]) / r[3] >= 0.9) && highRows.length === 1 && highRows[0][4] === 1;
+      const approved = `In every year, almost all stores that would leave a gap are rated medium or low risk. Only one, in ${highRows[0]?.[0]}, was rated high.`;
+      ok(holds && sentence === approved, `${L}: sentence is the approved wording and the table supports it: "${sentence}"`);
+      ok(svgLabel.endsWith(sentence), `${L}: svg summary label ends with the same sentence`);
       if (vp === "desktop") {
         await fig.locator("svg rect[aria-hidden]").nth(2).hover();
         const tip = (await fig.locator("div[aria-hidden=true]").filter({ hasText: "Would leave a gap" }).first().innerText()).replace(/\s+/g, " ");

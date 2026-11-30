@@ -33,7 +33,15 @@ export const describe = (d: YearSummary) => `${d.year}: ${d.high} high-risk stor
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const word = (n: number) => WORDS[n] ?? String(n);
 
-/** One sentence from the data about the risk levels of stores that would leave a gap. Store-years: a store counts once per year it is listed. */
+/** "Almost all" in one year: at least this share of that year's gap stores rated medium or low (and at most ALMOST_MAX_HIGH rated high). */
+const ALMOST_SHARE = 0.9;
+const ALMOST_MAX_HIGH = 2;
+
+/**
+ * The sentence under the chart, from the data. With the 2022-2026 lists it reads exactly as the project owner worded it (2026-11-30):
+ * "In every year, almost all stores that would leave a gap are rated medium or low risk. Only one, in 2024, was rated high."
+ * If a later export no longer fits that statement, the wording follows the counts instead of keeping a sentence that would be false.
+ */
 export function gapSentence(data: YearSummary[]): string {
   const span = `${data[0].year}–${data[data.length - 1].year}`;
   const n = data.reduce((a, d) => a + d.gap.total, 0);
@@ -41,13 +49,16 @@ export function gapSentence(data: YearSummary[]): string {
   const ml = data.reduce((a, d) => a + d.gap.medium + d.gap.low, 0);
   const u = data.reduce((a, d) => a + d.gap.unscored, 0);
   const unscored = u ? ` ${u} could not be scored.` : "";
-  const count = `${ml} of ${n} across ${span}, a store counted once for each year it is listed`;
   if (n === 0) return `No store on the ${span} lists would leave a gap if it closed.`;
   const hiYears = data.filter((d) => d.gap.high > 0);
-  const where = hiYears.length === 1 && hiYears[0].gap.high === h ? `${hiYears[0].year}` : hiYears.map((d) => `${d.gap.high} in ${d.year}`).join(", ");
-  if (h === 0) return `None of the stores that would leave a gap were rated high risk: all ${ml} were rated medium or low (${count}).${unscored}`;
-  if (h < ml) return `Most stores that would leave a gap are rated medium or low risk (${count}); only ${word(h)} (${where}) ${h === 1 ? "was" : "were"} rated high.${unscored}`;
-  return `Most stores that would leave a gap are rated high risk: ${h} of ${n} across ${span} (${where}), against ${ml} rated medium or low.${unscored}`;
+  const where = hiYears.map((d) => (d.gap.high === 1 ? `${d.year}` : `${d.gap.high} in ${d.year}`)).join(", ");
+  const almostAllEveryYear = data.every((d) => d.gap.total === 0 || ((d.gap.medium + d.gap.low) / d.gap.total >= ALMOST_SHARE && d.gap.high <= ALMOST_MAX_HIGH));
+  if (almostAllEveryYear) {
+    if (h === 0) return `In every year, all stores that would leave a gap are rated medium or low risk. None was rated high.${unscored}`;
+    if (h === 1) return `In every year, almost all stores that would leave a gap are rated medium or low risk. Only one, in ${hiYears[0].year}, was rated high.${unscored}`;
+    return `In every year, almost all stores that would leave a gap are rated medium or low risk. Only ${word(h)} were rated high (${where}).${unscored}`;
+  }
+  return `Across ${span}, ${ml} of ${n} stores that would leave a gap were rated medium or low risk and ${h} were rated high (${where}); a store counts once for each year it is listed.${unscored}`;
 }
 
 const W = 560, H = 230;
@@ -72,7 +83,7 @@ function Plot({ data, keys, year, compact }: { data: YearSummary[]; keys: Key[];
 
   return (
     <div className="relative mt-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Line chart. ${data.map(describe).join(". ")}.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Line chart. ${data.map(describe).join(". ")}. ${gapSentence(data)}`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke="var(--paper-rule)" strokeWidth={1} />
