@@ -38,7 +38,8 @@ INCOME, UNEMP, CAT = "median_hh_income", "unemployment_rate", "store_type"
 # `nullable` fields may be null (missing in the source data), the others may not.
 # kind: category | int | float | share (float in [0, 1]) | binary (0 or 1)
 FIELD_RULES = {
-    "year": dict(kind="int", min=2012, max=2024, nullable=False),
+    # max 2026 since model-v1.1 (income references for 2025/2026, src/model/10_bundle_v1_1.py); model-v1's own transformer still refuses 2025+
+    "year": dict(kind="int", min=2012, max=2026, nullable=False),
     "store_type": dict(kind="category", nullable=False),
     "store_age_years": dict(kind="float", min=0, nullable=True),
     "auth_date_placeholder": dict(kind="binary", nullable=False),

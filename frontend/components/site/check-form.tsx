@@ -12,7 +12,7 @@ import { FIELD_KEYS, FIELD_LABEL, ERROR_HOME, applyTract, asRecord, blankForm, b
 import { useMeta, useScores, useStores, useTracts } from "@/lib/data";
 import { CalibrationNote } from "@/components/site/calibration-note";
 import { TIER_LABEL, TIER_TEXT, TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct, fmtRate } from "@/lib/format";
-import { SCORE_YEAR } from "@/lib/site";
+import { ACS_YEARS, PRIOR_YEAR, SCORE_DATE, SCORE_YEAR } from "@/lib/site";
 import type { Prediction, StoreType } from "@/lib/types";
 
 interface Result {
@@ -168,7 +168,7 @@ export function CheckForm() {
     <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-10 md:px-5">
       <h1 className="font-serif text-5xl md:text-7xl">Check a store</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink-2">
-        Enter a store’s details to estimate its risk as of Jan 1, 2024. Use it for a store that isn’t on the map, or to see how a change, like joining a chain, would shift the score.
+        Enter a store’s details to estimate its risk as of {SCORE_DATE}. Use it for a store that isn’t on the map, or to see how a change, like joining a chain, would shift the score.
       </p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -193,7 +193,7 @@ export function CheckForm() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-sm text-ink-2">Fills in everything below from the store’s Jan 1, 2024 record. You can change any of it.</p>
+                <p className="mt-1 text-sm text-ink-2">Fills in everything below from the store’s {SCORE_DATE} record. You can change any of it.</p>
               </div>
               <div>
                 <label htmlFor="tract" className="label-mono text-ink-2">
@@ -207,7 +207,7 @@ export function CheckForm() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-sm text-ink-2">Fills in the neighborhood figures (income, cars, SNAP, rent, age, unemployment) from the Census ACS 2018–2022. Not sure which tract? Find the store on the map first.</p>
+                <p className="mt-1 text-sm text-ink-2">Fills in the neighborhood figures (income, cars, SNAP, rent, age, unemployment) from the Census ACS {ACS_YEARS}. Not sure which tract? Find the store on the map first.</p>
               </div>
             </div>
             {form.tract && tractById.get(form.tract) && (
@@ -294,7 +294,7 @@ export function CheckForm() {
                   className={`${inputCls} w-36 ${err("firstYear") ? "border-tomato" : "border-rule"}`}
                   autoComplete="off"
                 />
-                <span className="text-ink-2">{age != null && Number.isFinite(age) ? `${age < 1 ? age.toFixed(1) : Math.round(age * 10) / 10} years as of Jan 1, 2024` : ""}</span>
+                <span className="text-ink-2">{age != null && Number.isFinite(age) ? `${age < 1 ? age.toFixed(1) : Math.round(age * 10) / 10} years as of ${SCORE_DATE}` : ""}</span>
               </div>
               <ErrorText id="e-firstYear" msg={err("firstYear")} />
               <label className="mt-3 flex items-center gap-2 text-sm">
@@ -305,14 +305,14 @@ export function CheckForm() {
           </div>
 
           <Section n="05" title="Nearby SNAP stores">
-            <p className="text-ink-2">Counts of <em>other</em> SNAP-authorized stores around the location on Jan 1, 2024.</p>
+            <p className="text-ink-2">Counts of <em>other</em> SNAP-authorized stores around the location on {SCORE_DATE}.</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
                   ["n_grocery_05mi", "Groceries within 0.5 mile"],
                   ["n_grocery_1mi", "Groceries within 1 mile"],
                   ["n_convenience_1mi", "Convenience stores within 1 mile"],
-                  ["n_grocery_ends_1mi_prior12m", "Grocery exits within 1 mile in 2023"],
+                  ["n_grocery_ends_1mi_prior12m", `Grocery exits within 1 mile in ${PRIOR_YEAR}`],
                 ] as const
               ).map(([k, label]) => (
                 <div key={k}>
@@ -463,7 +463,7 @@ export function CheckForm() {
                 <div className={`mx-auto mt-5 w-fit -rotate-3 border-2 px-3 py-1 font-mono text-sm font-medium uppercase tracking-[0.2em] ${result.pred.tier === "high" ? "border-tomato text-tomato" : result.pred.tier === "medium" ? "border-mustard-text text-mustard-text" : "border-ink-2 text-ink-2"}`}>
                   {TIER_LABEL[result.pred.tier]} risk
                 </div>
-                <Barcode value="2024" className="mx-auto mt-4 h-8 w-32" />
+                <Barcode value={String(SCORE_YEAR)} className="mx-auto mt-4 h-8 w-32" />
                 <p className="label-mono mt-3 text-center text-[0.625rem] text-ink-2">Statistical estimate · not a forecast</p>
                 <div aria-hidden className="absolute inset-x-0 -bottom-2 h-2 bg-[linear-gradient(135deg,var(--paper-light)_25%,transparent_25%),linear-gradient(225deg,var(--paper-light)_25%,transparent_25%)] bg-[length:10px_10px]" />
               </article>

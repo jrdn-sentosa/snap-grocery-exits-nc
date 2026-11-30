@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadText, outreachCsv } from "@/lib/csv";
 import { useRows, type Row } from "@/lib/derived";
-import { SUPPORT_NOTE } from "@/lib/site";
+import { ACS_YEARS, SCORE_DATE, SCORE_YEAR, SUPPORT_NOTE } from "@/lib/site";
 import { GAP_MILES, isGap, TIER_LABEL, TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct } from "@/lib/format";
 
 type RankBy = "priority" | "risk";
@@ -69,7 +69,7 @@ export function HighestRisk() {
         <div>
           <h1 className="max-w-5xl font-serif text-5xl leading-none md:text-7xl">Stores most likely to stop accepting SNAP</h1>
           <p className="mt-4 max-w-3xl text-lg text-ink-2">
-            For the Food Policy Council and partners. Ranked by each store’s predicted chance of losing SNAP authorization in the 12 months after Jan 1, 2024, weighted by how much access would be lost.
+            For the Food Policy Council and partners. Ranked by each store’s predicted chance of losing SNAP authorization in the 12 months after {SCORE_DATE}, weighted by how much access would be lost.
           </p>
         </div>
         <div className="no-print max-w-sm">
@@ -77,7 +77,7 @@ export function HighestRisk() {
             <button
               type="button"
               disabled={!ranked.length}
-              onClick={() => downloadText("snapshot-outreach-list-2024.csv", outreachCsv(ranked))}
+              onClick={() => downloadText(`snapshot-outreach-list-${SCORE_YEAR}.csv`, outreachCsv(ranked))}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 hover:bg-paper disabled:opacity-50"
             >
               <Download className="size-4" aria-hidden /> Download CSV
@@ -321,7 +321,7 @@ export function HighestRisk() {
         <section>
           <h2 className="border-t-2 border-ink pt-3 font-serif text-3xl">How “leaves a gap” is counted</h2>
           <p className="mt-2 text-ink-2">
-            A store “leaves a gap” when the next SNAP-authorized grocery on Jan 1, 2024 is more than {GAP_MILES} mile away in a straight line. Household counts are for the store’s whole census tract (ACS 2018–2022), not just its customers.{" "}
+            A store “leaves a gap” when the next SNAP-authorized grocery on {SCORE_DATE} is more than {GAP_MILES} mile away in a straight line. Household counts are for the store’s whole census tract (ACS {ACS_YEARS}), not just its customers.{" "}
             <Link href="/how-it-works" className="text-forest underline underline-offset-2">
               Methods
             </Link>

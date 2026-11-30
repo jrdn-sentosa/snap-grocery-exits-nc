@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Row } from "@/lib/derived";
 import { GAP_MILES, isGap, TIER_LABEL, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct, fmtRate, titleCase } from "@/lib/format";
+import { ACS_YEARS, SCORE_DATE } from "@/lib/site";
 import type { Tier } from "@/lib/types";
 
 const STAMP: Record<Tier, string> = {
@@ -92,7 +93,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
       <article key={store.record_id} className="soft-appear print-receipt relative border border-rule bg-paper-light px-5 pb-8 pt-5" aria-label={`Risk check for ${displayName(store.name)}`}>
         <header className="text-center">
           <p className="label-mono font-medium">SNAPshot · Charlotte</p>
-          <p className="label-mono mt-1 text-ink-2">SNAP risk check · Jan 1, 2024</p>
+          <p className="label-mono mt-1 text-ink-2">SNAP risk forecast · {SCORE_DATE} · outcome not yet known</p>
         </header>
         <hr className="my-4 border-dashed border-rule" />
         <h2 className="font-mono text-[0.9375rem] font-medium uppercase leading-snug">{displayName(store.name)}</h2>
@@ -141,7 +142,7 @@ export function Receipt({ row, scoresLoading, closeAction }: { row: Row; scoresL
             : gap
               ? `The next SNAP grocery is more than ${GAP_MILES} mile away, so neighbors without a car could be left without a store they can reach.`
               : `Another SNAP grocery is within ${GAP_MILES} mile, so most neighbors would still have a store nearby.`}{" "}
-          Household counts are for the whole census tract (ACS 2018–2022), not just this store’s customers.
+          Household counts are for the whole census tract (ACS {ACS_YEARS}), not just this store’s customers.
         </p>
 
         {pred && (

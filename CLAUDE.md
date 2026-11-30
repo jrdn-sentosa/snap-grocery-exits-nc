@@ -78,4 +78,4 @@ API commands use `uv run --group api ...` (never `uv run --with`). CORS allows G
 - [x] Test years (2022-2024) evaluated once, in D6 (2026-11-28; `docs/test_evaluation_plan.md`, `docs/test_results.md`). Do not re-run, and change no model, threshold or label because of the results
 
 ## Deferred work
-- **Score the Jan 1, 2026 cohort on the website** (plan: `docs/plans/site_2026_cohort.md`). **STATUS: DROPPED (Nov 28 deadline passed); listed as future work for the D6 report.** Do not start it. Production site and API stay on the Jan 1, 2024 cohort.
+- **Score the Jan 1, 2026 cohort on the website** (plan: `docs/plans/site_2026_cohort.md`). **STATUS: IN PROGRESS, approved Nov 30** (branch `feature/2026-cohort`; bundle model-v1.1 = model-v1 + 2025/2026 income references, trees model unchanged). Production site and API stay on the Jan 1, 2024 cohort until the owner approves the production deploy and the merge.

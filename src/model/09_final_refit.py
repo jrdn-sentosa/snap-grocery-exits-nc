@@ -213,8 +213,10 @@ def main():
         return {"id": cid, "description": desc, "payload": body, "expected_status": 422, "expected_error": {"loc": loc, "reason": reason}, "transformer_behavior": seen}
     invalid = [
         case("bad1", "unknown store_type", {"store_type": "Gas Station"}, ["store_type"], "not one of the five grocery store types"),
-        case("bad2", "cohort year after the reference range", {"year": 2025}, ["year"], "year must be an integer 2012-2024"),
-        case("bad3", "cohort year before the reference range", {"year": 2011}, ["year"], "year must be an integer 2012-2024"),
+        # 2027 / 2012-2026 since model-v1.1 (src/model/10_bundle_v1_1.py) made 2025 and 2026 valid; with model-v1's own reference these two
+        # cases are still refused. Re-running this script rebuilds model-v1 only (no ex10): run 10_bundle_v1_1.py after it.
+        case("bad2", "cohort year after the reference range", {"year": 2027}, ["year"], "year must be an integer 2012-2026"),
+        case("bad3", "cohort year before the reference range", {"year": 2011}, ["year"], "year must be an integer 2012-2026"),
         case("bad4", "required field missing (chain_size key absent)", {}, ["chain_size"], "field required", drop="chain_size"),
         case("bad5", "negative store age", {"store_age_years": -1.5}, ["store_age_years"], "must be >= 0"),
         case("bad6", "share above 1", {"pct_poverty": 1.2}, ["pct_poverty"], "must be between 0 and 1"),

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Scissors } from "lucide-react";
 import { STOCKING_NOTE, STOCKING_NOTICE_URL } from "@/lib/site";
 
-/** USDA stocking standards: the compliance date is Feb 11, 2027 (see STOCKING_NOTE), so the notice speaks in the future tense. */
+/** USDA stocking standards: the compliance date is Feb 11, 2027 (see STOCKING_NOTE), after the scored year, so the notice speaks in the future tense. */
 export function NoticeBand({ className }: { className?: string }) {
   return (
     <div role="note" className={`relative border-2 border-dashed border-mustard-text/60 bg-notice px-4 py-3 pl-5 ${className ?? ""}`}>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { TYPE_ORDER, TYPE_SHORT } from "@/lib/format";
 import { tractAt } from "@/lib/geo";
 import type { NewStore } from "@/lib/new-store";
+import { SCORE_DATE } from "@/lib/site";
 import type { StoreType, TractsFile } from "@/lib/types";
 
 /** What the form holds while it is closed for "pick the spot on the map" and reopened afterwards. */
@@ -78,7 +79,7 @@ export function AddStoreDialog({
         <h2 id="add-title" className="font-serif text-3xl">
           Add a store here
         </h2>
-        <p className="text-sm text-ink-2">A pretend store newly authorized on Jan 1, 2024. It is not saved.</p>
+        <p className="text-sm text-ink-2">A pretend store newly authorized on {SCORE_DATE}. It is not saved.</p>
 
         <div>
           <label htmlFor="add-type" className="label-mono text-ink-2">

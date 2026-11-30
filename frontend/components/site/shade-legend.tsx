@@ -1,4 +1,4 @@
-import { COVERAGE_NOTE } from "@/lib/site";
+import { COVERAGE_NOTE, SCORE_DATE } from "@/lib/site";
 import { LOW_DATA_COLOR, MODE_TITLE, NO_SNAP_COLOR, SCALE_LABELS, SHADE_COLORS, type ShadeMode } from "@/lib/shading";
 
 export function ShadeLegend({ mode, scenario, changed = 0, className }: { mode: ShadeMode; scenario?: "add" | "close" | null; changed?: number; className?: string }) {
@@ -8,7 +8,7 @@ export function ShadeLegend({ mode, scenario, changed = 0, className }: { mode: 
         <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
           <p className="label-mono border-2 border-ink bg-lowers px-2 py-0.5 font-medium">Scenario: 1 store {scenario === "add" ? "added" : "closed"}</p>
           <p className="text-xs">
-            {mode !== "desert" ? "Switch to “Food desert” to see coverage change." : changed ? `${changed} tract${changed === 1 ? "" : "s"} re-shaded. Reset restores Jan 1, 2024.` : "No tract’s share changes."}
+            {mode !== "desert" ? "Switch to “Food desert” to see coverage change." : changed ? `${changed} tract${changed === 1 ? "" : "s"} re-shaded. Reset restores ${SCORE_DATE}.` : "No tract’s share changes."}
           </p>
         </div>
       )}

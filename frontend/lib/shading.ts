@@ -1,3 +1,4 @@
+import { ACS_YEARS, SCORE_DATE } from "./site";
 import type { TractProps } from "./types";
 
 export type ShadeMode = "exits" | "nocar" | "desert";
@@ -22,8 +23,8 @@ export const SCALE_LABELS: Record<ShadeMode, string[]> = {
 
 export const MODE_TITLE: Record<ShadeMode, string> = {
   exits: "Share of store-years ending in an exit, 2008–2021, including administrative batch deauthorizations",
-  nocar: "Households without a car, ACS 2018–2022",
-  desert: "Share of each tract’s area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024",
+  nocar: `Households without a car, ACS ${ACS_YEARS}`,
+  desert: `Share of each tract’s area more than 1.00 mile (straight line) from any SNAP grocery authorized on ${SCORE_DATE}`,
 };
 
 export type TractClass = { color: string; label: string; kind: "scale" | "low_data" | "none" | "missing" };

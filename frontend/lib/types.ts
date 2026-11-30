@@ -117,7 +117,7 @@ export interface TractProps {
   no_car_households: number | null;
   no_car_share: number | null;
   median_hh_income: number | null;
-  /** share of the tract's area more than 1.00 mile (straight line) from any SNAP grocery authorized on Jan 1, 2024 */
+  /** share of the tract's area more than 1.00 mile (straight line) from any SNAP grocery authorized on the score date */
   uncovered_share: number;
   /** our ACS low-income flag (meta.coverage.definition); null if it could not be checked */
   low_income: boolean | null;
@@ -125,13 +125,13 @@ export interface TractProps {
   low_income_uncovered: boolean;
   /** [lon, lat] of a point inside the tract */
   center: LonLat;
-  /** the nine tract-level API inputs (ACS 2018-2022), for the Check page tract picker */
+  /** the nine tract-level API inputs (ACS vintage in meta.acs), for the Check page tract picker */
   inputs: Record<"acs_population" | "pop_density_sqmi" | "pct_poverty" | "median_hh_income" | "pct_no_vehicle" | "pct_snap_hh" | "pct_renter" | "pct_age_65_plus" | "unemployment_rate", number | null>;
 }
 
 export type LonLat = [number, number];
 
-/** public/data/coverage.json: SNAP stores authorized on Jan 1, 2024 around the county (and NC grocery ends during 2023). */
+/** public/data/coverage.json: SNAP stores authorized on the score date around the county (and NC grocery ends during the year before). */
 export interface Coverage {
   scored_on: string;
   radius_mi: number;
@@ -163,7 +163,7 @@ export interface Meta {
   score_year: number;
   scored_on: string;
   acs: { vintage: string; release_date: string; tract_geography: string };
-  counts: { stores_2024_statewide: number; stores_2024_mecklenburg: number; stores_scorable: number; tracts: number };
+  counts: { stores_statewide: number; stores_mecklenburg: number; stores_scorable: number; tracts: number };
   type_rates: {
     years: [number, number];
     scope: string;

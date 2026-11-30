@@ -1,7 +1,10 @@
 """Export the static JSON the SNAPshot website reads (frontend/public/data/).
 
-Run: uv run python src/site/00_download_county_income.py   (once; needs CENSUS_API_KEY)
-     uv run python src/site/01_export_site_data.py     then:  uv run python src/site/02_check_export.py
+Run: uv run python src/site/00_download_county_income.py   (once; needs CENSUS_API_KEY; the 2019-2023 county file comes from src/prep/00b_download_acs_2023.py)
+     uv run python src/site/01_export_site_data.py --score-year 2026     then:  uv run python src/site/02_check_export.py
+--score-year picks the Jan-1 cohort shown on the site (default 2026). 2024 reads the test file (whitelist below); 2025 and 2026 read
+data/processed/store_year_{year}.parquet (src/prep/05e_cohort_features.py: Jan-1 features only, no outcome exists yet). Everything else in
+this script is the same for every score year; "2024" in the notes below stands for the score year.
 
 Outputs
   stores.json    Mecklenburg grocery stores authorized on Jan 1, 2024: identity, address, coordinates, Record ID, the 22 API
@@ -26,6 +29,7 @@ Test-period rule (CLAUDE.md hard rules 1 and 2). The 2024 cohort is in the reser
 Logged in docs/test_reservation_log.md.
 """
 
+import argparse
 import importlib
 import json
 import sys
@@ -43,10 +47,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "model"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coverage as cov  # noqa: E402
 from store_prep import FIELD_RULES  # noqa: E402  (the API's own validation rules)
-from common import DATA_THROUGH, GROCERY_TYPES, INTERIM, PROCESSED, RAW, ROOT, VAL_END_YEAR  # noqa: E402
+from common import DATA_THROUGH, GROCERY_TYPES, INTERIM, PROCESSED, RAW, ROOT, TEST_YEARS, VAL_END_YEAR  # noqa: E402
+from acs_extra import all_vintages  # noqa: E402  (manifest.json + the 2019-2023 sidecar)
 
 OUT = ROOT / "frontend" / "public" / "data"
-SCORE_YEAR = 2024                    # the Jan 1, 2024 cohort shown on the site
+SCORE_YEAR = 2026                    # the Jan-1 cohort shown on the site; set from --score-year in main()
+SCORE_YEARS = (2024, 2025, 2026)     # 2024: test file (after D6); 2025/2026: forecast cohorts from 05e
 COUNTY = "MECKLENBURG"
 COUNTY_FIPS = "119"
 SHADE_YEARS = (2008, VAL_END_YEAR)   # past-exit shading uses train + validation cohorts only
@@ -81,17 +87,19 @@ def clean(v):
 
 def acs_vintage_for(year: int) -> tuple[int, dict]:
     """Latest ACS 5-year vintage released before Jan 1 of `year` (same rule as 05_features.Acs.vintage_for_year)."""
-    man = json.loads((RAW / "acs" / "manifest.json").read_text(encoding="utf-8"))
-    rows = [(int(d["end_year"]), pd.Timestamp(d["release_date"]), d) for d in man["vintages"].values()]
+    vint = all_vintages()
+    rows = [(int(d["end_year"]), pd.Timestamp(d["release_date"]), d) for d in vint.values()]
     eligible = [r for r in rows if r[1] < pd.Timestamp(year, 1, 1)]
     end_year, release, d = max(eligible, key=lambda r: r[0])
-    return end_year, {"end_year": end_year, "release_date": str(release.date()), "tract_geography": d["tract_geography"], "label": next(k for k, v in man["vintages"].items() if int(v["end_year"]) == end_year)}
+    return end_year, {"end_year": end_year, "release_date": str(release.date()), "tract_geography": d["tract_geography"], "label": next(k for k, v in vint.items() if int(v["end_year"]) == end_year)}
 
 
 def read_test_2024() -> pd.DataFrame:
-    """The ONLY read of the reserved test file: whitelisted columns, year == 2024 filter pushed into the read."""
+    """The score-year cohort, whitelisted columns only. 2022-2024: the ONLY read of the test file (year filter pushed into the read).
+    2025/2026: the 05e feature file, which holds no outcome columns at all; the same whitelist is applied."""
     assert not any(c.startswith(FORBIDDEN_PREFIXES) for c in TEST_COLUMNS)
-    t = pq.read_table(PROCESSED / "store_year_test.parquet", columns=TEST_COLUMNS, filters=[("year", "=", SCORE_YEAR)]).to_pandas()
+    src = PROCESSED / ("store_year_test.parquet" if SCORE_YEAR in TEST_YEARS else f"store_year_{SCORE_YEAR}.parquet")
+    t = pq.read_table(src, columns=TEST_COLUMNS, filters=[("year", "=", SCORE_YEAR)]).to_pandas()
     assert (t["year"] == SCORE_YEAR).all() and len(t) > 0
     return t
 
@@ -148,6 +156,11 @@ def tract_model_inputs(end_year: int, area_sqmi: pd.Series) -> pd.DataFrame:
 
 
 def main() -> None:
+    global SCORE_YEAR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--score-year", type=int, default=SCORE_YEAR, choices=SCORE_YEARS, help="Jan-1 cohort shown on the site")
+    SCORE_YEAR = ap.parse_args().score_year
+    print(f"score year: {SCORE_YEAR} (Jan 1, {SCORE_YEAR} cohort)")
     OUT.mkdir(parents=True, exist_ok=True)
     acs_end, acs_info = acs_vintage_for(SCORE_YEAR)
     assert acs_info["tract_geography"] == "2020", acs_info
@@ -158,7 +171,7 @@ def main() -> None:
     assert set(t["acs_vintage"].dropna().unique()) == {acs_info["label"]}, "test file ACS vintage differs from the release-date rule"
     n_state = len(t)
     meck = t[t["county"] == COUNTY].copy()
-    print(f"2024 store-years: {n_state} statewide, {len(meck)} in {COUNTY}")
+    print(f"{SCORE_YEAR} store-years: {n_state} statewide, {len(meck)} in {COUNTY}")
 
     # addresses: spell-level street fields; whitelist excludes spell_end and every outcome flag
     sp = pq.read_table(INTERIM / "spells.parquet", columns=["spell_id", "street_number", "street_name", "city", "zip5", "spell_start", "start_placeholder"]).to_pandas()
@@ -184,7 +197,7 @@ def main() -> None:
     prior = extra["is_grocery"] & (extra["end_date"] >= pd.Timestamp(SCORE_YEAR - 1, 1, 1)) & (extra["end_date"] < score_date)
     ended_prior = extra.loc[prior, ["record_id", "latitude", "longitude"]]
     del periods, extra
-    assert pts["record_id"].is_unique, "a record has two periods authorized on Jan 1, 2024"
+    assert pts["record_id"].is_unique, f"a record has two periods authorized on Jan 1, {SCORE_YEAR}"
     xy = gpd.GeoSeries(gpd.points_from_xy(pts["longitude"], pts["latitude"]), crs=4326).to_crs(32119)   # NC State Plane (same as 05)
     own_xy = gpd.GeoSeries(gpd.points_from_xy(meck["longitude"], meck["latitude"]), crs=4326).to_crs(32119)
     coords = np.column_stack([xy.x, xy.y])
@@ -256,7 +269,7 @@ def main() -> None:
     tr = tr[tr["COUNTYFP"] == COUNTY_FIPS][["GEOID", "NAMELSAD", "ALAND", "geometry"]].to_crs(4326)
     tr["geometry"] = shapely.set_precision(tr.geometry.simplify(0.0002, preserve_topology=True), 1e-5)
     tin = tract_model_inputs(acs_end, tr.set_index("GEOID")["ALAND"] / SQM_PER_SQMI)
-    # the tract-picker inputs must equal what the pipeline gave the 2024 stores in those tracts (same vintage, same formulas)
+    # the tract-picker inputs must equal what the pipeline gave the score-year stores in those tracts (same vintage, same formulas)
     worst = 0.0
     for s_ in stores:
         if s_["tract"] in set(tr["GEOID"]):   # the two Mecklenburg-filed stores in a Cabarrus tract have no tract polygon here
@@ -266,7 +279,7 @@ def main() -> None:
                     raise AssertionError(f"{s_['record_id']} {k}: store {a_} vs tract {b_}")
                 if a_ is not None:
                     worst = max(worst, abs(a_ - b_) / max(1.0, abs(a_)))
-    print(f"tract-level inputs match the 2024 stores' inputs (max relative difference {worst:.1e})")
+    print(f"tract-level inputs match the {SCORE_YEAR} stores' inputs (max relative difference {worst:.1e})")
     assert worst < 1e-9
     # ------------------------------------------------------------------------------------- 1-mile coverage layer (our measure)
     full = gpd.read_file(RAW / "tl_2020_37_tract.shp")
@@ -342,7 +355,7 @@ def main() -> None:
     meta = {
         "score_year": SCORE_YEAR, "scored_on": f"{SCORE_YEAR}-01-01", "generated_by": "src/site/01_export_site_data.py",
         "acs": {"vintage": acs_info["label"], "release_date": acs_info["release_date"], "tract_geography": acs_info["tract_geography"]},
-        "counts": {"stores_2024_statewide": n_state, "stores_2024_mecklenburg": len(stores), "stores_scorable": sum(x["scorable"] for x in stores), "tracts": len(props)},
+        "counts": {"stores_statewide": n_state, "stores_mecklenburg": len(stores), "stores_scorable": sum(x["scorable"] for x in stores), "tracts": len(props)},
         "type_rates": {"years": list(RATE_YEARS), "scope": "all NC grocery store-years", "by_type": rates, "overall": overall},
         "pie": {"through": str(DATA_THROUGH), "statewide": pie(ended), "mecklenburg": pie(ended[ended["county"] == COUNTY])},
         "past_exit_gap": {"years": list(SHADE_YEARS), "gap_distance_mi": 1, **gap},
@@ -354,7 +367,7 @@ def main() -> None:
             "tracts_mostly_uncovered": sum(p["uncovered_share"] > cov.MOSTLY_UNCOVERED for p in props),
             "tracts_highlighted": sum(p["low_income_uncovered"] for p in props),
             "definition": "Low income: tract poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median "
-                          "(ACS 2018-2022). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income "
+                          f"(ACS {acs_info['label']}). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income "
                           "against the state or metro-area median.",
             "definition_source": "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/",
         },

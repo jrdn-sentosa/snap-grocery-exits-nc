@@ -1,7 +1,7 @@
 /**
  * The request record for a store added in the simulator. It goes through the Check page's own input logic (blankForm, applyTract,
  * buildRecord); only the location-based counts are filled in here, with the model's definitions (src/prep/05_features.py): other
- * North Carolina SNAP stores authorized on Jan 1, 2024 within straight-line distance, and grocery exits nearby during 2023.
+ * North Carolina SNAP stores authorized on the score date (lib/site.ts) within straight-line distance, and grocery exits nearby during the year before it.
  */
 import { applyTract, blankForm, buildRecord, asRecord } from "./check";
 import { miles } from "./geo";

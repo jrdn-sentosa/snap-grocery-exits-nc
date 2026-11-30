@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TIER_LABEL, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
 import type { ScenarioResult, ScoreState } from "@/lib/simulator";
 import type { TractShift } from "@/lib/scenario-shares";
-import { COVERAGE_NOTE } from "@/lib/site";
+import { ACS_YEARS, COVERAGE_NOTE, SCORE_DATE } from "@/lib/site";
 import type { Meta } from "@/lib/types";
 
 const sqMi = (a: number) => (a > 0 && a < 0.01 ? "under 0.01 sq mi" : `${a.toFixed(2)} sq mi`);
@@ -58,7 +58,7 @@ export function ScenarioPanel({
 
   return (
     <section aria-labelledby="scenario-title" className="mb-6 border-2 border-ink bg-paper-light p-4">
-      <p className="label-mono text-forest">What-if scenario · Jan 1, 2024</p>
+      <p className="label-mono text-forest">What-if scenario · {SCORE_DATE}</p>
       <h3 id="scenario-title" ref={heading} tabIndex={-1} className="mt-1 scroll-mt-4 font-serif text-2xl leading-tight">
         {title}
       </h3>
@@ -72,7 +72,7 @@ export function ScenarioPanel({
         {result.kind === "add" && <p className="label-mono mt-1 text-ink-2">{result.tract.name}, Mecklenburg Co. · {result.store.chainSize > 1 ? `chain of ${result.store.chainSize}` : "independent"}</p>}
 
         {result.kind === "close" && !result.counted && (
-          <p className="mt-2 text-sm">This store was between two SNAP authorizations on Jan 1, 2024 itself, so the coverage layer does not count it and closing it changes no area.</p>
+          <p className="mt-2 text-sm">This store was between two SNAP authorizations on {SCORE_DATE} itself, so the coverage layer does not count it and closing it changes no area.</p>
         )}
         {change && (result.kind !== "close" || result.counted) && (
           <>
@@ -91,7 +91,7 @@ export function ScenarioPanel({
               <Figure label="No-car households (estimate)" value={households(change.noCarHouseholds)} />
             </dl>
             <p className="mt-2 text-xs leading-snug text-ink-2">
-              Estimates: straight-line distance; each census tract’s households (ACS 2018–2022) are assumed to be spread evenly over its area. Mecklenburg County only.
+              Estimates: straight-line distance; each census tract’s households (ACS {ACS_YEARS}) are assumed to be spread evenly over its area. Mecklenburg County only.
               {change.tractsMissingCounts > 0 && ` ${change.tractsMissingCounts} tract(s) here have no household counts.`} Our 1-mile measure, not USDA’s official designation.
             </p>
           </>
@@ -151,7 +151,7 @@ export function ScenarioPanel({
                     ))}
                   </ul>
                 )}
-                <p className="mt-2 text-xs leading-snug text-ink-2">Scored as a store newly authorized on Jan 1, 2024, from the tract’s figures and the SNAP stores around the spot. A statistical pattern, not a forecast.</p>
+                <p className="mt-2 text-xs leading-snug text-ink-2">Scored as a store newly authorized on {SCORE_DATE}, from the tract’s figures and the SNAP stores around the spot. A statistical pattern, not a forecast.</p>
               </>
             )}
           </div>

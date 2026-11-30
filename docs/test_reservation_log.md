@@ -73,3 +73,11 @@ no row after the cut-off (the schema's CHECK constraints refuse them).
 ### 2026-11-28: saved test predictions published (after the evaluation)
 - **What was done:** `data/processed/test_predictions.parquet` (written by the single run) was copied unchanged to `docs/test_predictions.parquet` (SHA-256 `5b8e46d3d516a9e8ea218b306a42961e5621be1e97e70e6644f0289637f8ed87`) and published in the public repository. `13_test_figures.py` was run on it in a fresh clone to confirm that others can regenerate the figures. Nothing was scored, fitted or chosen.
 - **Use:** checking the reported results. The earlier "local only" note applies to the time of the run; `data/processed/store_year_test.parquet` itself stays local.
+
+### 2026-11-30: 2026 website cohort and bundle model-v1.1 (after the evaluation; feature columns only)
+- **What was read:** `src/prep/05e_cohort_features.py` reads `spells.parquet` / `periods_spells.parquet` dates (spell start/end, authorization and end dates, including
+  2022-2025) to decide which stores were active on Jan 1 of 2024, 2025 and 2026 and to compute the Jan-1 inputs (e.g. grocery ends during 2025); and the 2024 rows of
+  `store_year_test.parquet` with a whitelist of identity, tract, ACS-vintage and Jan-1 feature columns, to prove its code path reproduces them exactly.
+  `src/model/10_bundle_v1_1.py` reads `year`, the 20 inputs and `dist_other_grocery_jan1_mi` of all 2012-2024 rows to prove model-v1.1 scores them bit-identically to model-v1.
+- **What was not read:** no `exit_*`, `qa_*`, `impact_*` or `bias_*` column; no outcome count, rate or plot. No label exists for 2025 or 2026, and none was computed.
+- **Use:** display and scoring only. The trees model, its settings and the tier cutoffs are those of model-v1; the 2022-2024 results remain the single evaluation.

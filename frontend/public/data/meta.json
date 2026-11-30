@@ -1,16 +1,16 @@
 {
- "score_year": 2024,
- "scored_on": "2024-01-01",
+ "score_year": 2026,
+ "scored_on": "2026-01-01",
  "generated_by": "src/site/01_export_site_data.py",
  "acs": {
-  "vintage": "2018-2022",
-  "release_date": "2023-12-07",
+  "vintage": "2019-2023",
+  "release_date": "2024-12-12",
   "tract_geography": "2020"
  },
  "counts": {
-  "stores_2024_statewide": 2137,
-  "stores_2024_mecklenburg": 224,
-  "stores_scorable": 222,
+  "stores_statewide": 2133,
+  "stores_mecklenburg": 225,
+  "stores_scorable": 225,
   "tracts": 305
  },
  "type_rates": {
@@ -98,17 +98,17 @@
  },
  "coverage": {
   "radius_mi": 1.0,
-  "county_median_hh_income": 79265.0,
+  "county_median_hh_income": 83765.0,
   "poverty_at_least": 0.2,
   "income_at_most_share_of_county": 0.8,
   "mostly_uncovered_over": 0.5,
-  "nc_groceries": 297,
-  "sc_groceries": 29,
-  "tracts_low_income": 97,
+  "nc_groceries": 303,
+  "sc_groceries": 32,
+  "tracts_low_income": 95,
   "tracts_low_income_unknown": 3,
-  "tracts_mostly_uncovered": 70,
-  "tracts_highlighted": 10,
-  "definition": "Low income: tract poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2018-2022). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income against the state or metro-area median.",
+  "tracts_mostly_uncovered": 69,
+  "tracts_highlighted": 9,
+  "definition": "Low income: tract poverty rate of at least 20%, or median household income at most 80% of the Mecklenburg County median (ACS 2019-2023). Adapted from the low-income test in USDA ERS's Food Access Research Atlas, which uses median FAMILY income against the state or metro-area median.",
   "definition_source": "https://www.ers.usda.gov/data-products/food-access-research-atlas/documentation/"
  },
  "shading": {

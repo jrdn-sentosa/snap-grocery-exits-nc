@@ -3,7 +3,7 @@
 Run: uv run python src/site/02_check_export.py
 
 What it guarantees
-  1. Test reservation: stores.json holds only 2024 Jan-1 features, identity, address and context. No key that names an outcome,
+  1. Test reservation: stores.json holds only the score year's Jan-1 features (meta.score_year; frontend/lib/site.ts must agree), identity, address and context. No key that names an outcome,
      label, QA flag, impact column, bias column or an end date; no date string except the three allowed ones (score date, data cut-off,
      ACS release date). Outcome-derived files (tracts shading, meta rates / pie / gap) are built from years <= 2021 only.
   2. API readiness: every scorable store's `inputs` is exactly the 22 keys of store_prep.FIELD_RULES and passes the same rules the
@@ -185,13 +185,25 @@ def main() -> None:
             continue
         if set(re.split(r"[_\W]+", key.lower())) & FORBIDDEN_TOKENS:
             fail(f"tracts.geojson: forbidden key {path}")
-    allowed_dates = {"2024-01-01", str(DATA_THROUGH), meta["acs"]["release_date"]}
+    year = meta["score_year"]
+    allowed_dates = {f"{year}-01-01", str(DATA_THROUGH), meta["acs"]["release_date"]}
     for n, p in files.items():
         for d in set(re.findall(r"\d{4}-\d{2}-\d{2}", p.read_text(encoding="utf-8"))):
             if d not in allowed_dates:
                 fail(f"{n}: unexpected date {d}")
-    if stores_doc["score_year"] != 2024 or {s["inputs"]["year"] for s in stores} != {2024}:
-        fail("stores.json must hold the 2024 cohort only")
+    if year not in export.SCORE_YEARS or stores_doc["score_year"] != year or {s["inputs"]["year"] for s in stores} != {year} or meta["scored_on"] != f"{year}-01-01":
+        fail(f"stores.json / meta.json must hold the {year} cohort only")
+    # the site's hard-coded facts must match the export (frontend/lib/site.ts)
+    site_ts = (ROOT / "frontend" / "lib" / "site.ts").read_text(encoding="utf-8")
+    m_year = re.search(r"export const SCORE_YEAR = (\d{4});", site_ts)
+    m_acs = re.search(r'export const ACS_YEARS = "(\d{4})–(\d{4})";', site_ts)
+    if not m_year or int(m_year.group(1)) != year:
+        fail(f"frontend/lib/site.ts SCORE_YEAR {m_year and m_year.group(1)} != meta.score_year {year}")
+    if not m_acs or f"{m_acs.group(1)}-{m_acs.group(2)}" != meta["acs"]["vintage"]:
+        fail(f"frontend/lib/site.ts ACS_YEARS {m_acs and m_acs.groups()} != meta.acs.vintage {meta['acs']['vintage']}")
+    m_fc = re.search(r"export const FORECAST_NOTE =\s*`([^`]*)`;", site_ts)
+    if year > max(export.TEST_YEARS) and not (m_fc and "Outcomes not yet known" in m_fc.group(1)):
+        fail("frontend/lib/site.ts needs FORECAST_NOTE ('... Outcomes not yet known.') for a forecast score year")
     for k, hi in (("shading", meta["shading"]["years"][1]), ("type_rates", meta["type_rates"]["years"][1]), ("past_exit_gap", meta["past_exit_gap"]["years"][1])):
         if hi > 2021:
             fail(f"meta.{k} uses years after 2021")

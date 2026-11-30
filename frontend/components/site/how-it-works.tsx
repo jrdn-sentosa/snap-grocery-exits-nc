@@ -7,7 +7,7 @@ import { NoticeBand } from "@/components/site/notice-band";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMeta, useModelInfo, useStores } from "@/lib/data";
 import { TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtPct, fmtRate } from "@/lib/format";
-import { COVERAGE_NOTE, STOCKING_NOTE, STOCKING_NOTICE_URL, SUPPORT_NOTE } from "@/lib/site";
+import { COVERAGE_NOTE, DATA_CAVEAT, FORECAST_NOTE, SCORE_DATE, SCORE_YEAR, STOCKING_NOTE, STOCKING_NOTICE_URL, SUPPORT_NOTE } from "@/lib/site";
 import { TEST as T } from "@/lib/test-results";
 import { VALIDATION as V } from "@/lib/validation";
 
@@ -47,7 +47,7 @@ export function HowItWorks() {
       <h1 className="mt-2 font-serif text-5xl leading-none md:text-7xl">How the risk scores work</h1>
       <p className="mt-5 max-w-3xl text-xl text-ink-2">
         Using only what was known on January 1 of a year, we estimate whether a SNAP-authorized grocery store will stop accepting SNAP within the next 12 months. The model learns from every grocery
-        store in North Carolina; this site focuses on Mecklenburg County and shows scores as of <strong className="text-ink">Jan 1, 2024</strong>.
+        store in North Carolina; this site focuses on Mecklenburg County and shows predictions for the stores open on <strong className="text-ink">{SCORE_DATE}</strong>. Outcomes for {SCORE_YEAR} are not yet known.
       </p>
 
       <section ref={reveal} className="mt-14" aria-labelledby="records">
@@ -140,13 +140,13 @@ export function HowItWorks() {
       <section ref={reveal} className="mt-14" aria-labelledby="coverage">
         <H2 id="coverage">Food-desert layer and what-if simulator</H2>
         <p className="mt-3 max-w-3xl border-l-4 border-forest pl-3 text-ink-2" role="note">
-          <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on Jan 1, 2024. They are not part of the risk model’s evaluation. {COVERAGE_NOTE}
+          <strong className="text-ink">Our 1-mile measure, not USDA’s official designation.</strong> These map tools describe distance on {SCORE_DATE}. They are not part of the risk model’s evaluation. {COVERAGE_NOTE}
         </p>
         <div className="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-2">
           <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">The layer</h3>
             <p className="mt-1 text-ink-2">
-              For each Mecklenburg census tract (2020 boundaries), the share of its area more than 1.00 mile in a straight line from every SNAP grocery authorized on Jan 1, 2024, in North Carolina
+              For each Mecklenburg census tract (2020 boundaries), the share of its area more than 1.00 mile in a straight line from every SNAP grocery authorized on {SCORE_DATE}, in North Carolina
               {meta.data ? ` (${meta.data.coverage.nc_groceries} stores near the county)` : ""} or across the line in South Carolina{meta.data ? ` (${meta.data.coverage.sc_groceries})` : ""}. Grocery means the same five USDA store types as the model;
               convenience stores do not count. A tract is highlighted when it is low income and more than half of its area is beyond 1 mile
               {meta.data ? ` (${meta.data.coverage.tracts_highlighted} tracts)` : ""}.
@@ -320,17 +320,19 @@ export function HowItWorks() {
           <a href={STOCKING_NOTICE_URL} className="text-forest underline underline-offset-2">
             USDA retailer notice, Nov 13, 2026
           </a>
-          ). The model was trained on years before the rule, so its scores don’t reflect it. Stores that struggle to stock the required variety may be at greater risk than shown.
+          ). The model was trained on years before the rule, so its scores don’t reflect it. Because compliance falls after {SCORE_YEAR}, any effect on authorizations would mostly come later; stores that struggle to stock the required variety may be at greater risk then than these scores show.
         </p>
 
         <div className="mt-8 grid gap-x-10 gap-y-8 md:grid-cols-2">
           <div className="lift lift-block border-t-2 border-ink pt-3">
-            <h3 className="font-medium">Higher risk, not a forecast</h3>
+            <h3 className="font-medium">Higher risk, not a certainty</h3>
             <p className="mt-1 text-ink-2">The model separates higher-risk from lower-risk stores only modestly. Most stores it flags as high risk did not exit in the test years, and some stores it scored low did. Treat a score as a prompt to check in.</p>
           </div>
           <div className="lift lift-block border-t-2 border-ink pt-3">
-            <h3 className="font-medium">Scores are as of Jan 1, 2024</h3>
-            <p className="mt-1 text-ink-2">The 12 months after that date have already passed, so these are not live forecasts. The test results above pool 2022–2024, including this cohort.</p>
+            <h3 className="font-medium">Predictions for {SCORE_YEAR}, outcomes not yet known</h3>
+            <p className="mt-1 text-ink-2">
+              {FORECAST_NOTE} They are not part of the test results above, which pool 2022–2024 and describe how the model was evaluated. {DATA_CAVEAT}
+            </p>
           </div>
           <div className="lift lift-block border-t-2 border-ink pt-3">
             <h3 className="font-medium">Some stores can’t be scored</h3>
