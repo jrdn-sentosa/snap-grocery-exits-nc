@@ -377,6 +377,19 @@ The Postman screenshots in docs/screenshots/postman/ predate the SNAPshot rename
 SNAPshot, in `frontend/`, scores the Mecklenburg County grocery stores open on **Jan 1, 2026** through the live prediction API, labelled on every page: "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known." The site also states the data caveat (USDA's store list is current to Dec 31, 2025; October 2025 is unusually thin). Production: https://snap-grocery-exits-nc.vercel.app.
 Five pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest risk** (outreach list ranked by priority or risk, CSV, print), **Check a store** (every model input, field-level error messages, "how the score shifts if..." variants), **How it works** (methods, test and validation results, limits and fairness), **How to help** (`/help`).
 
+**Year control** (Store map and Highest risk). Buttons for 2022-2026 switch between the stores open on Jan 1 of each year. The default is 2026, and the choice is kept in the URL (`?year=2023`), so links to a year or a store in that year work (`/?year=2023&store=<Record ID>`).
+- **Scoring:** every year is scored live by the same frozen model (model-v1.1). The forecast band, header date, footer, receipt, CSV file name (`snapshot-outreach-list-2023.csv`) and CSV dates follow the year.
+- **Outcomes:**
+  - 2022-2024 show what happened beside each store, in the table, on the shelf tag and on the receipt: whether it **lost SNAP within 12 months** (`exit_12m`, yes/no; an ownership change is not counted). No aggregated outcome figure is shown.
+  - 2025 says "Outcome not fully known (late-2025 records incomplete)".
+  - 2026 says "Outcome not yet known".
+- **Highest risk:**
+  - the year's tier counts (high, medium, low);
+  - a **Change from <previous year>** column (New to high risk, Moved up, Moved down, No change, New store) and a "Gone" list of the previous year's stores that are not on this year's list. These are differences in the model's predictions, not explanations.
+  - a five-year chart of high-risk stores and **stores that would leave a gap if they closed** (any risk level). Its tooltip and table view split the gap stores by risk level, and a sentence under it is built from the same counts.
+- **2026-only tools:** the food-desert layer and the what-if simulator use the Jan 1, 2026 data only. On other years they are hidden and a note offers to switch to 2026. The Check page stays on 2026.
+- **Screenshots:** [Highest risk 2022](docs/site_screenshots/26-highest-risk-2022.png), [Highest risk 2026](docs/site_screenshots/27-highest-risk-2026.png), [trend chart](docs/site_screenshots/28-trend-chart.png).
+
 **How to help** (`/help`, linked from every store receipt and the Highest risk page as "What can be done?"). Where residents can find fresh food (including a subsection for UNC Charlotte students), what store owners need to know about USDA's stocking standards, where to volunteer or donate, and where to speak up. Every listing links to an official page and shows a "Last checked" date; listing is not endorsement. Content is in [`frontend/lib/help.ts`](frontend/lib/help.ts); sources, exclusions and the date checked are in [`docs/help_page_sources.md`](docs/help_page_sources.md). Screenshots: [desktop](docs/site_screenshots/24-how-to-help.png), [phone](docs/site_screenshots/25-how-to-help-phone.png).
 
 The site was earlier called Grocery Watch; the Postman screenshots and the design mockup still show that name.
@@ -399,9 +412,13 @@ Caveats: distances are straight lines; households are assumed evenly spread with
 uv run python src/site/00_download_county_income.py   # 2024 only; the 2019-2023 county file comes from src/prep/00b_download_acs_2023.py
 uv run python src/site/01_export_site_data.py --score-year 2026   # overwrites frontend/public/data/; Jan-1 features only (store_year_2026.parquet from 05e)
 uv run python src/site/02_check_export.py        # fails on any outcome/label/end-date key, unexpected date, record the API would reject, or coverage figure it cannot reproduce
+# year control: stores-only exports for the other years (2022-2024 read the test file with the same column whitelist), each checked
+uv run python src/site/01_export_site_data.py --score-year 2023 --out frontend/public/data/years/2023 --stores-only   # likewise 2022, 2024, 2025
+uv run python src/site/02_check_export.py --dir frontend/public/data/years/2023
+uv run python src/site/04_export_outcomes.py     # years/2022-2024/outcomes.json: exit_12m yes/no per store shown, nothing aggregated; never for 2025/2026
 ```
 
-Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The score year is also a constant in `frontend/lib/site.ts` (`SCORE_YEAR`, `ACS_YEARS`, `FORECAST_NOTE`, `DATA_CAVEAT`), and `02_check_export.py` fails if it disagrees with `meta.json`. Reads of test-period files are logged in `docs/test_reservation_log.md`. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
+Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The score year is also a constant in `frontend/lib/site.ts` (`SCORE_YEAR`, `ACS_YEARS`, `FORECAST_NOTE`, `DATA_CAVEAT`), and `02_check_export.py` fails if it disagrees with `meta.json`. Reads of test-period files are logged in `docs/test_reservation_log.md`. Showing per-store 2022-2024 outcomes was approved after the D6 evaluation (2026-11-30), as an exception to hard rule 1 that allows yes/no per store and no aggregated outcome statistics. The 2022 cohort's tract figures use its own ACS vintage (2015-2019) on 2010 tract boundaries. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
 
 **Run locally** (Node 20+; needs the API's CORS to allow `http://localhost:3000`, which it does). The site builds from the committed
 data export, so no data download, Census key or model is needed.
@@ -417,7 +434,7 @@ npm run build
 npx tsc --noEmit                    # after a build: on a fresh clone, Next's generated types do not exist yet
 ```
 
-**Browser tests.** [`frontend/tests/site-check.mjs`](frontend/tests/README.md) checks every page on desktop and phone: content, flows, axe, console and HTTP errors, and the API host. How to run it is in [`frontend/tests/README.md`](frontend/tests/README.md).
+**Browser tests.** [`frontend/tests/site-check.mjs`](frontend/tests/README.md) checks every page on desktop and phone: content, flows, axe, console and HTTP errors, and the API host. For the year control it checks `?year=` for 2022, 2023, 2025 and 2026: outcome columns, change labels, tier counts, the CSV, the map's 2026-only tools, and that the chart's label, sentence, tooltip and table agree. The latest live run is in [`docs/site_check_live.txt`](docs/site_check_live.txt). How to run it is in [`frontend/tests/README.md`](frontend/tests/README.md).
 
 **Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the production API. Use a staging API app (`API_SUFFIX=-staging`, `FRONTEND_ORIGIN` = the preview's branch URL) and a branch-scoped Preview `NEXT_PUBLIC_API_URL`.
 

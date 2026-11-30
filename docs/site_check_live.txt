@@ -68,9 +68,75 @@ PASS  [desktop] /help: no "not a forecast"
 PASS  [desktop] /help: axe violations 0
 PASS  [desktop] /help: console errors 0
 PASS  [desktop] /help: HTTP errors 0
+PASS  [desktop] /highest-risk?year=2022: band and text name the year
+PASS  [desktop] /highest-risk?year=2022: year button pressed
+PASS  [desktop] /highest-risk?year=2022: tier counts shown
+PASS  [desktop] /highest-risk?year=2022: trend chart covers 2022-2026
+PASS  [desktop] /highest-risk?year=2022: no causal wording "caused by"
+PASS  [desktop] /highest-risk?year=2022: no causal wording "due to"
+PASS  [desktop] /highest-risk?year=2022: no causal wording "because of"
+PASS  [desktop] /highest-risk?year=2022: outcome column is Yes/No for every row (25 rows)
+PASS  [desktop] /highest-risk?year=2022: no change column for the first year
+PASS  [desktop] /highest-risk?year=2022: CSV snapshot-outreach-list-2022.csv dated 2022-01-01
+PASS  [desktop] /highest-risk?year=2022: CSV has the outcome and change columns
+PASS  [desktop] /highest-risk?year=2022 (table): axe violations 0
+PASS  [desktop] /highest-risk?year=2022: no console or HTTP errors []
+PASS  [desktop] /highest-risk?year=2023: band and text name the year
+PASS  [desktop] /highest-risk?year=2023: year button pressed
+PASS  [desktop] /highest-risk?year=2023: tier counts shown
+PASS  [desktop] /highest-risk?year=2023: trend chart covers 2022-2026
+PASS  [desktop] /highest-risk?year=2023: no causal wording "caused by"
+PASS  [desktop] /highest-risk?year=2023: no causal wording "due to"
+PASS  [desktop] /highest-risk?year=2023: no causal wording "because of"
+PASS  [desktop] /highest-risk?year=2023: outcome column is Yes/No for every row (25 rows)
+PASS  [desktop] /highest-risk?year=2023: change column vs 2022 uses the five labels
+PASS  [desktop] /highest-risk?year=2023: change note says these are not explanations
+PASS  [desktop] /highest-risk?year=2023: CSV snapshot-outreach-list-2023.csv dated 2023-01-01
+PASS  [desktop] /highest-risk?year=2023: CSV has the outcome and change columns
+PASS  [desktop] /highest-risk?year=2023 (table): axe violations 0
+PASS  [desktop] /highest-risk?year=2023: no console or HTTP errors []
+PASS  [desktop] /highest-risk?year=2025: band and text name the year
+PASS  [desktop] /highest-risk?year=2025: year button pressed
+PASS  [desktop] /highest-risk?year=2025: tier counts shown
+PASS  [desktop] /highest-risk?year=2025: trend chart covers 2022-2026
+PASS  [desktop] /highest-risk?year=2025: no causal wording "caused by"
+PASS  [desktop] /highest-risk?year=2025: no causal wording "due to"
+PASS  [desktop] /highest-risk?year=2025: no causal wording "because of"
+PASS  [desktop] /highest-risk?year=2025: 2025 outcome not fully known
+PASS  [desktop] /highest-risk?year=2025: change column vs 2024 uses the five labels
+PASS  [desktop] /highest-risk?year=2025: change note says these are not explanations
+PASS  [desktop] /highest-risk?year=2025: CSV snapshot-outreach-list-2025.csv dated 2025-01-01
+PASS  [desktop] /highest-risk?year=2025: CSV has the outcome and change columns
+PASS  [desktop] /highest-risk?year=2025 (table): axe violations 0
+PASS  [desktop] /highest-risk?year=2025: no console or HTTP errors []
+PASS  [desktop] /highest-risk?year=2026: band and text name the year
+PASS  [desktop] /highest-risk?year=2026: year button pressed
+PASS  [desktop] /highest-risk?year=2026: tier counts shown
+PASS  [desktop] /highest-risk?year=2026: trend chart covers 2022-2026
+PASS  [desktop] /highest-risk?year=2026: gap series labelled "Stores that would leave a gap if they closed"
+PASS  [desktop] /highest-risk?year=2026: table gap counts add up by risk level
+PASS  [desktop] /highest-risk?year=2026: svg label matches the table
+PASS  [desktop] /highest-risk?year=2026: sentence is the approved wording and the table supports it: "In every year, almost all stores that would leave a gap are rated medium or low risk. Only one, in 2024, was rated high."
+PASS  [desktop] /highest-risk?year=2026: svg summary label ends with the same sentence
+PASS  [desktop] /highest-risk?year=2026: tooltip for 2024 matches the table ("2024 High-risk stores: 28 Would leave a gap: 32 High risk: 1 Medium risk: 6 Low risk: 25 222 stores scored")
+PASS  [desktop] /highest-risk?year=2026: no causal wording "caused by"
+PASS  [desktop] /highest-risk?year=2026: no causal wording "due to"
+PASS  [desktop] /highest-risk?year=2026: no causal wording "because of"
+PASS  [desktop] /highest-risk?year=2026: 2026 outcome not yet known
+PASS  [desktop] /highest-risk?year=2026: change column vs 2025 uses the five labels
+PASS  [desktop] /highest-risk?year=2026: change note says these are not explanations
+PASS  [desktop] /highest-risk?year=2026 (table): axe violations 0
+PASS  [desktop] /highest-risk?year=2026: no console or HTTP errors []
+PASS  [desktop] year control keeps ?year: clicking 2024 sets ?year=2024 (https://snap-grocery-exits-nc.vercel.app/highest-risk?year=2024)
+PASS  [desktop] /?year=2023: no food-desert layer
+PASS  [desktop] /?year=2023: note that the map tools are 2026 only
+PASS  [desktop] /?year=2023: receipt shows the year and the outcome
+PASS  [desktop] /?year=2023: no what-if button
+PASS  [desktop] /?year=2023: selecting a store keeps ?year=2023
+PASS  [desktop] /?year=2023: axe violations 0
 PASS  [desktop] first Tab focuses the skip link
 PASS  [desktop] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
-PASS  [desktop] all 11 API responses < 400
+PASS  [desktop] all 53 API responses < 400
 PASS  [desktop] meta.json score_year 2026, ACS 2019-2023
 PASS  [phone] /: forecast line present
 PASS  [phone] /: late-2025 data caveat present
@@ -139,9 +205,68 @@ PASS  [phone] /help: no "not a forecast"
 PASS  [phone] /help: axe violations 0
 PASS  [phone] /help: console errors 0
 PASS  [phone] /help: HTTP errors 0
+PASS  [phone] /highest-risk?year=2022: band and text name the year
+PASS  [phone] /highest-risk?year=2022: year button pressed
+PASS  [phone] /highest-risk?year=2022: tier counts shown
+PASS  [phone] /highest-risk?year=2022: trend chart covers 2022-2026
+PASS  [phone] /highest-risk?year=2022: no causal wording "caused by"
+PASS  [phone] /highest-risk?year=2022: no causal wording "due to"
+PASS  [phone] /highest-risk?year=2022: no causal wording "because of"
+PASS  [phone] /highest-risk?year=2022: outcome column is Yes/No for every row (25 rows)
+PASS  [phone] /highest-risk?year=2022: no change column for the first year
+PASS  [phone] /highest-risk?year=2022 (table): axe violations 0
+PASS  [phone] /highest-risk?year=2022: no console or HTTP errors []
+PASS  [phone] /highest-risk?year=2023: band and text name the year
+PASS  [phone] /highest-risk?year=2023: year button pressed
+PASS  [phone] /highest-risk?year=2023: tier counts shown
+PASS  [phone] /highest-risk?year=2023: trend chart covers 2022-2026
+PASS  [phone] /highest-risk?year=2023: no causal wording "caused by"
+PASS  [phone] /highest-risk?year=2023: no causal wording "due to"
+PASS  [phone] /highest-risk?year=2023: no causal wording "because of"
+PASS  [phone] /highest-risk?year=2023: outcome column is Yes/No for every row (25 rows)
+PASS  [phone] /highest-risk?year=2023: change column vs 2022 uses the five labels
+PASS  [phone] /highest-risk?year=2023: change note says these are not explanations
+PASS  [phone] /highest-risk?year=2023 (table): axe violations 0
+PASS  [phone] /highest-risk?year=2023: no console or HTTP errors []
+PASS  [phone] /highest-risk?year=2025: band and text name the year
+PASS  [phone] /highest-risk?year=2025: year button pressed
+PASS  [phone] /highest-risk?year=2025: tier counts shown
+PASS  [phone] /highest-risk?year=2025: trend chart covers 2022-2026
+PASS  [phone] /highest-risk?year=2025: no causal wording "caused by"
+PASS  [phone] /highest-risk?year=2025: no causal wording "due to"
+PASS  [phone] /highest-risk?year=2025: no causal wording "because of"
+PASS  [phone] /highest-risk?year=2025: 2025 outcome not fully known
+PASS  [phone] /highest-risk?year=2025: change column vs 2024 uses the five labels
+PASS  [phone] /highest-risk?year=2025: change note says these are not explanations
+PASS  [phone] /highest-risk?year=2025 (table): axe violations 0
+PASS  [phone] /highest-risk?year=2025: no console or HTTP errors []
+PASS  [phone] /highest-risk?year=2026: band and text name the year
+PASS  [phone] /highest-risk?year=2026: year button pressed
+PASS  [phone] /highest-risk?year=2026: tier counts shown
+PASS  [phone] /highest-risk?year=2026: trend chart covers 2022-2026
+PASS  [phone] /highest-risk?year=2026: gap series labelled "Stores that would leave a gap if they closed"
+PASS  [phone] /highest-risk?year=2026: table gap counts add up by risk level
+PASS  [phone] /highest-risk?year=2026: svg label matches the table
+PASS  [phone] /highest-risk?year=2026: sentence is the approved wording and the table supports it: "In every year, almost all stores that would leave a gap are rated medium or low risk. Only one, in 2024, was rated high."
+PASS  [phone] /highest-risk?year=2026: svg summary label ends with the same sentence
+PASS  [phone] /highest-risk?year=2026: no causal wording "caused by"
+PASS  [phone] /highest-risk?year=2026: no causal wording "due to"
+PASS  [phone] /highest-risk?year=2026: no causal wording "because of"
+PASS  [phone] /highest-risk?year=2026: 2026 outcome not yet known
+PASS  [phone] /highest-risk?year=2026: change column vs 2025 uses the five labels
+PASS  [phone] /highest-risk?year=2026: change note says these are not explanations
+PASS  [phone] /highest-risk?year=2026 (table): axe violations 0
+PASS  [phone] /highest-risk?year=2026: no console or HTTP errors []
+PASS  [phone] year control keeps ?year: clicking 2024 sets ?year=2024 (https://snap-grocery-exits-nc.vercel.app/highest-risk?year=2024)
+PASS  [phone] /?year=2023: no food-desert layer
+PASS  [phone] /?year=2023: note that the map tools are 2026 only
+PASS  [phone] /?year=2023: receipt shows the year and the outcome
+PASS  [phone] /?year=2023: no what-if button
+PASS  [phone] /?year=2023: selecting a store keeps ?year=2023
+PASS  [phone] /?year=2023: axe violations 0
 PASS  [phone] first Tab focuses the skip link
 PASS  [phone] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
-PASS  [phone] all 11 API responses < 400
+PASS  [phone] all 53 API responses < 400
 PASS  [phone] meta.json score_year 2026, ACS 2019-2023
 
 ALL PASSED

@@ -23,4 +23,4 @@ Options:
 
 The script exits non-zero if any check fails. It prints one PASS/FAIL line per check.
 
-The run on 2026-11-30 against the live site is in `docs/site_check_live.txt`.
+The latest run against the live site (2026-11-30, with the year control) is in `docs/site_check_live.txt`.

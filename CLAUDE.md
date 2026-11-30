@@ -57,7 +57,7 @@ src/eda/             # EDA reports, plots.py (figures/), lookup.py (censored sto
 src/model/           # 01-09 (evaluate ... 09_final_refit.py); store_prep.py, serving.py, explain.py, impact.py, common_model.py
 models/              # pipeline.joblib + metadata.json = model-v1 (gitignored; built by 09_final_refit.py)
 models/v1.1/         # model-v1.1 = model-v1 + 2025/2026 income references, served by the API (gitignored; built by 10_bundle_v1_1.py)
-src/site/             # D5: 01_export_site_data.py (JSON for the website, 2024 cohort features only), 02_check_export.py
+src/site/             # D5: 01_export_site_data.py (site JSON; --score-year, --stores-only for the year control), 02_check_export.py, 04_export_outcomes.py (2022-2024 yes/no)
 src/tests/           # build_postman.py: Postman files from docs/model_examples_d4.json (--check for drift)
 tests/postman/       # API tests (collection, environment, README); Newman report in docs/postman/
 frontend/            # D5: Next.js (App Router, TypeScript, Tailwind, shadcn/ui) site on Vercel; public/data/ is the committed export
