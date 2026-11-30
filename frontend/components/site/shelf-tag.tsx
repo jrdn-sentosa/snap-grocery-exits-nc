@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Barcode } from "@/components/site/barcode";
-import type { Row } from "@/lib/derived";
+import { CHANGE_LABEL, type Row } from "@/lib/derived";
 import { isGap, TIER_TEXT, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct, fmtRate } from "@/lib/format";
+import { DEFAULT_YEAR, outcomeStatus, withYear, type Year } from "@/lib/years";
 
 /** One outreach "shelf tag". Needs a scored row. */
-export function ShelfTag({ row, rank }: { row: Row; rank: number }) {
-  const { store, pred, typical } = row;
+export function ShelfTag({ row, rank, year = DEFAULT_YEAR, prevYear }: { row: Row; rank: number; year?: Year; prevYear?: Year | null }) {
+  const { store, pred, typical, change, outcome } = row;
   if (!pred) return null;
   const d = store.context.dist_next_grocery_mi;
   const gap = isGap(d);
@@ -19,7 +20,7 @@ export function ShelfTag({ row, rank }: { row: Row; rank: number }) {
       </div>
       <div className="p-3">
         <h2 className="truncate text-lg font-medium leading-tight">
-          <Link href={`/?store=${store.record_id}`} className="underline-offset-2 hover:underline">
+          <Link href={withYear(`/?store=${store.record_id}`, year)} className="underline-offset-2 hover:underline">
             {displayName(store.name)}
           </Link>
         </h2>
@@ -59,6 +60,18 @@ export function ShelfTag({ row, rank }: { row: Row; rank: number }) {
             <dt className="label-mono">No-car households in tract</dt>
             <dd className="font-mono tabular-nums">{fmtInt(store.context.tract_no_car_households)}</dd>
           </div>
+          {prevYear && change && (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="label-mono">Vs. {prevYear}</dt>
+              <dd className="text-right">{CHANGE_LABEL[change]}</dd>
+            </div>
+          )}
+          {outcomeStatus(year) === "known" && outcome != null && (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="label-mono">Lost SNAP within 12 months</dt>
+              <dd className="font-medium">{outcome === 1 ? "Yes" : "No"}</dd>
+            </div>
+          )}
         </dl>
         <p className="mt-2 truncate text-sm text-ink-2">{alt ? `Nearest: ${displayName(alt.name)} · ${fmtMi(alt.distance_mi)}` : "No nearby alternative found"}</p>
         <div className="mt-3 flex items-center justify-between gap-2">

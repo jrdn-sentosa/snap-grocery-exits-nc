@@ -11,10 +11,14 @@ import { ShelfTag } from "@/components/site/shelf-tag";
 import { TierDot } from "@/components/site/store-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TrendChart } from "@/components/site/trend-chart";
+import { YearControl } from "@/components/site/year-control";
 import { downloadText, outreachCsv } from "@/lib/csv";
-import { useRows, type Row } from "@/lib/derived";
-import { ACS_YEARS, SCORE_DATE, SCORE_YEAR, SUPPORT_NOTE } from "@/lib/site";
+import { useTrend } from "@/lib/data";
+import { CHANGE_LABEL, useRows, type Row } from "@/lib/derived";
+import { SUPPORT_NOTE } from "@/lib/site";
 import { GAP_MILES, isGap, TIER_LABEL, TYPE_ORDER, TYPE_SHORT, displayName, fmtInt, fmtMi, fmtPct } from "@/lib/format";
+import { OUTCOME_UNKNOWN_TEXT, outcomeStatus, useYear, withYear, yearDate } from "@/lib/years";
 
 type RankBy = "priority" | "risk";
 const TOP = 10;
@@ -31,7 +35,12 @@ function Tile({ label, value, note, tone }: { label: string; value: React.ReactN
 }
 
 export function HighestRisk() {
-  const { rows, stores, scores, meta, info } = useRows();
+  const year = useYear();
+  const { rows, gone, prevYear, stores, scores, meta, info, yearMeta, outcomes } = useRows(year);
+  const trend = useTrend();
+  const status = outcomeStatus(year);
+  const date = yearDate(year);
+  const acsYears = yearMeta.data?.acs.vintage.replace("-", "–") ?? "…";
   const [rankBy, setRankBy] = useState<RankBy>("priority");
   const [type, setType] = useState("all");
   const [zip, setZip] = useState("all");
@@ -50,6 +59,8 @@ export function HighestRisk() {
   const cut = info.data?.metadata.tier_cutoffs;
   const gapOf = (r: Row) => isGap(r.store.context.dist_next_grocery_mi);
   const high = scored.filter((r) => r.pred!.tier === "high");
+  const medium = scored.filter((r) => r.pred!.tier === "medium");
+  const low = scored.filter((r) => r.pred!.tier === "low");
   const highGap = high.filter(gapOf);
   const top = ranked.slice(0, TOP);
   const topGap = top.filter(gapOf).length;
@@ -69,7 +80,16 @@ export function HighestRisk() {
         <div>
           <h1 className="max-w-5xl font-serif text-5xl leading-none md:text-7xl">Stores most likely to stop accepting SNAP</h1>
           <p className="mt-4 max-w-3xl text-lg text-ink-2">
-            For the Food Policy Council and partners. Ranked by each store’s predicted chance of losing SNAP authorization in the 12 months after {SCORE_DATE}, weighted by how much access would be lost.
+            For the Food Policy Council and partners. Ranked by each store’s predicted chance of losing SNAP authorization in the 12 months after {date}, weighted by how much access would be lost.
+          </p>
+          <YearControl year={year} className="no-print mt-5" />
+          <p className="mt-2 max-w-3xl text-sm text-ink-2">
+            {status === "known"
+              ? `For ${year} the 12 months have passed, so each store also shows what happened: whether it lost SNAP authorization within 12 months (ownership changes are not counted).`
+              : status === "incomplete"
+                ? `${OUTCOME_UNKNOWN_TEXT.incomplete}.`
+                : `${OUTCOME_UNKNOWN_TEXT.not_yet}.`}{" "}
+            Every year is scored by the same frozen model.
           </p>
         </div>
         <div className="no-print max-w-sm">
@@ -77,7 +97,7 @@ export function HighestRisk() {
             <button
               type="button"
               disabled={!ranked.length}
-              onClick={() => downloadText(`snapshot-outreach-list-${SCORE_YEAR}.csv`, outreachCsv(ranked))}
+              onClick={() => downloadText(`snapshot-outreach-list-${year}.csv`, outreachCsv(ranked, year))}
               className="inline-flex min-h-11 items-center gap-2 rounded-md border border-ink bg-paper-light px-4 hover:bg-paper disabled:opacity-50"
             >
               <Download className="size-4" aria-hidden /> Download CSV
@@ -120,6 +140,18 @@ export function HighestRisk() {
           value={pg ? `${Math.round(pg.share * 100)}%` : <Skeleton className="h-14 w-24" />}
           note={pg ? `${pg.gap_exits} of ${pg.with_distance} Mecklenburg exits, ${pg.years[0]}–${pg.years[1]}, had no other SNAP grocery within ${pg.gap_distance_mi} mile` : ""}
         />
+      </section>
+      {scores.data && (
+        <p className="mt-3 text-sm" aria-label={`Risk levels, ${year}`}>
+          <span className="label-mono mr-2 text-ink-2">Risk levels, {year}</span>
+          High <strong className="font-mono tabular-nums">{high.length}</strong> · Medium <strong className="font-mono tabular-nums">{medium.length}</strong> · Low{" "}
+          <strong className="font-mono tabular-nums">{low.length}</strong>
+          {notScored > 0 && ` · not scored ${notScored}`}
+        </p>
+      )}
+
+      <section aria-label="High-risk stores across the five years" className="no-print mt-6 max-w-3xl">
+        <TrendChart data={trend.data} year={year} loading={trend.loading} />
       </section>
 
       {!loading && top.length > 0 && (
@@ -233,7 +265,7 @@ export function HighestRisk() {
                 <div className="border-t-8 border-ink bg-[#e3dccb] p-3 pb-4 shadow-[0_3px_0_#d8cfba]">
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     {slice.map((r, i) => (
-                      <ShelfTag key={r.store.record_id} row={r} rank={shelf * 5 + i + 1} />
+                      <ShelfTag key={r.store.record_id} row={r} rank={shelf * 5 + i + 1} year={year} prevYear={prevYear} />
                     ))}
                   </div>
                 </div>
@@ -250,12 +282,14 @@ export function HighestRisk() {
 
       {!loading && ranked.length > 0 && view === "table" && (
         <div className="mt-6 overflow-x-auto border-t-2 border-ink">
-          <Table className="min-w-[960px]">
+          <Table className="min-w-[1180px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="label-mono w-12">No.</TableHead>
                 <TableHead className="label-mono">Store</TableHead>
                 <TableHead className="label-mono">12-month risk</TableHead>
+                {prevYear && <TableHead className="label-mono">Change from {prevYear}</TableHead>}
+                <TableHead className="label-mono">Lost SNAP within 12 months</TableHead>
                 <TableHead className="label-mono">vs. typical</TableHead>
                 <TableHead className="label-mono text-right">Priority</TableHead>
                 <TableHead className="label-mono text-right">Next SNAP grocery</TableHead>
@@ -265,14 +299,14 @@ export function HighestRisk() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownTable.map(({ store, pred, typical }, i) => {
+              {shownTable.map(({ store, pred, typical, change, outcome }, i) => {
                 const p = pred!;
                 const alt = store.alternatives[0];
                 return (
                   <TableRow key={store.record_id}>
                     <TableCell className="font-mono tabular-nums">{i + 1}</TableCell>
                     <TableCell>
-                      <Link href={`/?store=${store.record_id}`} className="font-medium underline-offset-2 hover:underline">
+                      <Link href={withYear(`/?store=${store.record_id}`, year)} className="font-medium underline-offset-2 hover:underline">
                         {displayName(store.name)}
                       </Link>
                       <span className="label-mono block text-ink-2">
@@ -288,6 +322,10 @@ export function HighestRisk() {
                         </span>
                         <span className="label-mono text-ink-2">{TIER_LABEL[p.tier]}</span>
                       </span>
+                    </TableCell>
+                    {prevYear && <TableCell className="text-sm">{change ? CHANGE_LABEL[change] : "—"}</TableCell>}
+                    <TableCell className="text-sm">
+                      {status === "known" ? (outcome === 1 ? <strong>Yes</strong> : outcome === 0 ? "No" : "—") : status === "incomplete" ? "Not fully known" : "Not yet known"}
                     </TableCell>
                     <TableCell className="font-mono tabular-nums">{typical ? `${(p.probability / typical).toFixed(1)}×` : "—"}</TableCell>
                     <TableCell className="text-right font-mono tabular-nums">{p.priority.toFixed(3)}</TableCell>
@@ -308,6 +346,35 @@ export function HighestRisk() {
         </div>
       )}
 
+      {!loading && prevYear && (
+        <div className="mt-6 max-w-3xl text-sm text-ink-2">
+          <p>
+            <strong className="text-ink">Change from {prevYear}</strong> compares each store’s predicted risk level with its level on the {prevYear} list: <em>New to high risk</em>,{" "}
+            <em>Moved up</em> or <em>Moved down</em> a level, <em>No change</em>, or <em>New store</em> (not on the {prevYear} list). These are differences in the model’s predictions between the two
+            lists, not explanations of why a store’s risk changed.
+          </p>
+          {gone.length > 0 && (
+            <details className="mt-2">
+              <summary className="min-h-8 cursor-pointer text-ink">
+                Gone: {gone.length} store{gone.length === 1 ? "" : "s"} on the {prevYear} list {gone.length === 1 ? "is" : "are"} not on the {year} list
+              </summary>
+              <ul className="mt-1 columns-1 sm:columns-2">
+                {gone.map((s) => (
+                  <li key={s.record_id}>
+                    {displayName(s.name)} <span className="label-mono">· {TYPE_SHORT[s.store_type]} · {s.zip ?? "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+      {status === "known" && outcomes.data && (
+        <p className="mt-3 max-w-3xl text-sm text-ink-2">
+          <strong className="text-ink">Lost SNAP within 12 months</strong>: {outcomes.data.definition}
+        </p>
+      )}
+
       <div ref={reveal} className="mt-12 grid gap-10 md:grid-cols-2">
         <section>
           <h2 className="border-t-2 border-ink pt-3 font-serif text-3xl">Use this list to offer support</h2>
@@ -321,7 +388,7 @@ export function HighestRisk() {
         <section>
           <h2 className="border-t-2 border-ink pt-3 font-serif text-3xl">How “leaves a gap” is counted</h2>
           <p className="mt-2 text-ink-2">
-            A store “leaves a gap” when the next SNAP-authorized grocery on {SCORE_DATE} is more than {GAP_MILES} mile away in a straight line. Household counts are for the store’s whole census tract (ACS {ACS_YEARS}), not just its customers.{" "}
+            A store “leaves a gap” when the next SNAP-authorized grocery on {date} is more than {GAP_MILES} mile away in a straight line. Household counts are for the store’s whole census tract (ACS {acsYears}), not just its customers.{" "}
             <Link href="/how-it-works" className="text-forest underline underline-offset-2">
               Methods
             </Link>

@@ -24,7 +24,7 @@ export const COVERAGE_NOTE = "Coverage includes South Carolina stores near the s
  * which is after the 12 months the 2026 predictions cover. Shown in the notice band and on How it works.
  */
 export const STOCKING_NOTE =
-  `USDA’s new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by Feb 11, 2027, after a 90-day extension announced Nov 13, 2026. That is after the ${SCORE_YEAR} window these predictions cover.`;
+  `USDA’s new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by Feb 11, 2027, after a 90-day extension announced Nov 13, 2026. That is after the ${SCORE_YEAR} window, the latest year scored.`;
 export const STOCKING_NOTICE_URL = "https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf";
 
 /** Shown next to the outreach list, next to the CSV button, on the printed list, and in every CSV row. */

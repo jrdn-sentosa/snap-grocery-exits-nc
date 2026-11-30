@@ -1,6 +1,9 @@
 """Check frontend/public/data/ before it is committed. Exits non-zero on the first problem.
 
-Run: uv run python src/site/02_check_export.py
+Run: uv run python src/site/02_check_export.py                                   # the 2026 export at frontend/public/data
+     uv run python src/site/02_check_export.py --dir frontend/public/data/years/2023   # a stores-only year export (year control)
+A stores-only export (meta.stores_only) gets checks 1 (keys, dates, cohort) and 2 (API readiness); the tract, coverage, rate and site.ts
+checks belong to the full 2026 export.
 
 What it guarantees
   1. Test reservation: stores.json holds only the score year's Jan-1 features (meta.score_year; frontend/lib/site.ts must agree), identity, address and context. No key that names an outcome,
@@ -15,6 +18,7 @@ What it guarantees
      already on the map.
 """
 
+import argparse
 import json
 import re
 import sys
@@ -156,17 +160,23 @@ def check_coverage(stores: list, tracts: dict, meta: dict, doc: dict) -> None:
 
 
 def main() -> None:
-    files = {n: DATA / n for n in ("stores.json", "tracts.geojson", "meta.json", "coverage.json")}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", default=str(DATA), help="export folder (default frontend/public/data)")
+    folder = Path(ap.parse_args().dir)
+    meta_path = folder / "meta.json"
+    stores_only = meta_path.exists() and bool(json.loads(meta_path.read_text(encoding="utf-8")).get("stores_only"))
+    names = ("stores.json", "meta.json") if stores_only else ("stores.json", "tracts.geojson", "meta.json", "coverage.json")
+    files = {n: folder / n for n in names}
     for n, p in files.items():
         if not p.exists():
             fail(f"{n} missing; run 01_export_site_data.py")
     if failures:
         sys.exit(1)
     stores_doc = json.loads(files["stores.json"].read_text(encoding="utf-8"))
-    tracts = json.loads(files["tracts.geojson"].read_text(encoding="utf-8"))
     meta = json.loads(files["meta.json"].read_text(encoding="utf-8"))
     stores = stores_doc["stores"]
-    cover = json.loads(files["coverage.json"].read_text(encoding="utf-8"))
+    tracts = None if stores_only else json.loads(files["tracts.geojson"].read_text(encoding="utf-8"))
+    cover = {} if stores_only else json.loads(files["coverage.json"].read_text(encoding="utf-8"))
 
     # ---- the export script's own test-file whitelist
     for c in export.TEST_COLUMNS:
@@ -180,7 +190,7 @@ def main() -> None:
                 continue
             if set(re.split(r"[_\W]+", key.lower())) & FORBIDDEN_TOKENS:
                 fail(f"{fname}: forbidden key {path}")
-    for path, key in walk_keys(tracts):
+    for path, key in walk_keys(tracts or {}):
         if key in ("exit_share_0821",):          # train+validation shading, 2008-2021 only (checked below)
             continue
         if set(re.split(r"[_\W]+", key.lower())) & FORBIDDEN_TOKENS:
@@ -193,6 +203,9 @@ def main() -> None:
                 fail(f"{n}: unexpected date {d}")
     if year not in export.SCORE_YEARS or stores_doc["score_year"] != year or {s["inputs"]["year"] for s in stores} != {year} or meta["scored_on"] != f"{year}-01-01":
         fail(f"stores.json / meta.json must hold the {year} cohort only")
+    if stores_only:
+        api_readiness(stores, meta)
+        return finish(stores, meta, None, stores_only)
     # the site's hard-coded facts must match the export (frontend/lib/site.ts)
     site_ts = (ROOT / "frontend" / "lib" / "site.ts").read_text(encoding="utf-8")
     m_year = re.search(r"export const SCORE_YEAR = (\d{4});", site_ts)
@@ -210,6 +223,13 @@ def main() -> None:
     if meta["pie"]["through"] > str(DATA_THROUGH):
         fail("pie counts ends after the data cut-off")
 
+    api_readiness(stores, meta)
+    consistency(tracts, meta)
+    check_coverage(stores, tracts, meta, cover)
+    finish(stores, meta, tracts, stores_only)
+
+
+def api_readiness(stores: list, meta: dict) -> None:
     # ---- 2. API readiness
     expected = set(export.API_INPUTS)
     ids = [s["record_id"] for s in stores]
@@ -231,6 +251,8 @@ def main() -> None:
     if meta["counts"]["stores_scorable"] != sum(s["scorable"] for s in stores):
         fail("meta scorable count disagrees with stores.json")
 
+
+def consistency(tracts: dict, meta: dict) -> None:
     # ---- 3. consistency with the train+validation parquet
     tv = pq.read_table(PROCESSED / "store_year_trainval.parquet", columns=["year", "county", "tract_geoid_2020"]).to_pandas()
     if tv["year"].max() > 2021:
@@ -260,12 +282,13 @@ def main() -> None:
         if sum(pie[k]["n"] for k in ("other_exit", "batch", "ownership_change")) != pie["ended"]:
             fail(f"pie {scope} does not add up")
 
-    check_coverage(stores, tracts, meta, cover)
 
+def finish(stores: list, meta: dict, tracts: dict | None, stores_only: bool) -> None:
     if failures:
         print(f"\n{len(failures)} problem(s)")
         sys.exit(1)
-    print(f"OK: {len(stores)} stores ({meta['counts']['stores_scorable']} scorable), {len(tracts['features'])} tracts; no outcome, label or end date in the export; "
+    what = f"{meta['score_year']} stores-only export" if stores_only else f"{len(tracts['features'])} tracts"
+    print(f"OK: {len(stores)} stores ({meta['counts']['stores_scorable']} scorable), {what}; no outcome, label or end date in the export; "
           f"every scorable record passes the API's rules")
 
 
