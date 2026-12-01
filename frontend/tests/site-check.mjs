@@ -11,7 +11,7 @@
 // false contrast failures; no console error and no HTTP error. Flows: a store's receipt and its "what if it closed" scenario (home); the
 // shelves, the full table and the CSV download (Highest risk); a scored estimate from a store on the map (Check); the 2022-2024 test results,
 // the 2026 limits card and the stocking note (How it works). Also: the first Tab reaches the skip link, every API call goes to --api-host,
-// and meta.json holds score year 2026 with ACS 2019-2023.
+// meta.json holds score year 2026 with ACS 2019-2023, and the unscored stores across 2022-2026 are the two How it works names (2024).
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -27,6 +27,10 @@ const AXE = arg("axe", path.join(here, "..", "node_modules", "axe-core", "axe.mi
 const FORECAST = "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known.";
 const BANNED = ["Jan 1, 2024", "2018–2022", "ACS 2018", "exits within 1 mile in 2023", "already passed", "not a forecast"];   // compared case-insensitively
 const PAGES = ["/", "/highest-risk", "/check", "/how-it-works", "/help"];
+// How it works hard-codes the stores that can't be scored (no chain size) across the year control: only these two, both in 2024.
+// The check below reads every year's export and fails if that set changes, so the sentence can't silently go stale.
+const UNSCORED_2024 = ["El Tigre Mini Super #2", "La Corona Meat Market"];
+const UNSCORED_EXPECTED = { 2022: [], 2023: [], 2024: UNSCORED_2024, 2025: [], 2026: [] };
 // the outreach table (the trend chart's own table view sits in a closed <details> earlier on the page)
 const OUTREACH_TABLE = "div.overflow-x-auto.border-t-2 table";
 const OUTREACH_ROWS = `${OUTREACH_TABLE} tbody tr`;
@@ -111,8 +115,12 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
     }
     if (p === "/how-it-works") {
       ok(text.includes("2022–2024") && text.includes("0.102"), `${L}: 2022–2024 test results still shown (PR-AUC 0.102)`);
-      ok(text.includes("Predictions for 2026, outcomes not yet known"), `${L}: limits card for the 2026 forecast`);
-      ok(text.includes("Feb 11, 2027") && text.includes("after the 2026 window, the latest year scored"), `${L}: stocking note says Feb 11, 2027, after the 2026 window`);
+      ok(text.includes("2026 is a forecast"), `${L}: limits card for the 2026 forecast`);
+      ok(text.includes("Feb 11, 2027") && text.includes("after the 2026 forecast window ends"), `${L}: stocking note says Feb 11, 2027, after the 2026 forecast window`);
+      ok(text.includes(`both in 2024: ${UNSCORED_2024.join(" and ")}`), `${L}: unscored-stores sentence names ${UNSCORED_2024.join(" and ")}`);
+      ok(text.includes("Based on page text by Nick Daniels."), `${L}: page text credit`);
+      ok(text.includes("as long as it is still authorized after the old one ends (up to 90 days after the end)"), `${L}: successor rule (c) says the record is still authorized after the old one ends`);
+      ok(text.includes("Medium (between half and double the average)"), `${L}: Medium tier described as between half and double the average`);
     }
     if (p === "/check" || p === "/highest-risk") ok(text.includes("ACS 2019–2023"), `${L}: ACS 2019–2023 label`);
     await axe(page, L);
@@ -341,6 +349,13 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
   ok(apiCalls.every((c) => c[2] < 400), `[${vp}] all ${apiCalls.length} API responses < 400`);
   const meta = await (await page.request.get(ORIGIN + "/data/meta.json")).json();
   ok(meta.score_year === 2026 && meta.acs.vintage === "2019-2023", `[${vp}] meta.json score_year ${meta.score_year}, ACS ${meta.acs.vintage}`);
+  const unscored = {};
+  for (const y of Object.keys(UNSCORED_EXPECTED)) {
+    const url = ORIGIN + (Number(y) === meta.score_year ? "/data/stores.json" : `/data/years/${y}/stores.json`);
+    const data = await (await page.request.get(url)).json();
+    unscored[y] = (Array.isArray(data) ? data : data.stores).filter((s) => !s.scorable).map((s) => s.name).sort();
+  }
+  ok(JSON.stringify(unscored) === JSON.stringify(UNSCORED_EXPECTED), `[${vp}] unscored stores 2022-2026 match the How it works sentence (${JSON.stringify(unscored)})`);
   await ctx.close();
 }
 await browser.close();
