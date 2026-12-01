@@ -13,7 +13,7 @@ model's fixed examples. Do not edit the JSON files or save changes back from the
 |---|---|
 | `health` (GET /health) | 200; `self_check_passed` is true |
 | `model-info` (GET /model-info) | 200; `metadata.sklearn_version` is `1.9.1`; tier cutoffs 0.021 and 0.084 |
-| `predict-good` (POST /predict, all 9 valid examples in one array) | 200; 9 predictions; each probability equals the expected value to 6 decimals; each tier matches; low-tier results have empty `reasons` |
+| `predict-good` (POST /predict, all 10 valid examples in one array) | 200; 10 predictions; each probability equals the expected value to 6 decimals; each tier matches; low-tier results have empty `reasons` |
 | `predict-bad bad1` to `bad8` (one invalid record each) | 422, never 500; `detail[].loc` names the expected field |
 
 `bad2` ("cohort year after the reference range") sends year 2027, not the examples file's 2025.

@@ -85,19 +85,19 @@ src/prep/   download_raw.py and pipeline scripts 00-06 in run order (00_download
             plus shared modules; reference/release_dates.csv has the ACS release dates
 src/eda/    plots and report scripts, and lookup.py (censors the test period)
 src/model/  01-02 model evaluation (baseline vs logistic regression vs trees); 03-09 follow-up analyses and the final refit;
-            12 the one-time test evaluation; 13 its figures (there are no 10 or 11); plus shared modules:
+            10 the model-v1.1 bundle; 12 the one-time test evaluation; 13 its figures (there is no 11); plus shared modules:
               store_prep.py  StoreFeaturePrep, the input-preparation transformer (first step of the saved Pipeline; must be importable to unpickle it)
               explain.py     exact per-feature contributions and top reasons for the trees model
               impact.py      Jan-1 access-impact score (percentile ranks against a fixed reference)
               serving.py     loads models/pipeline.joblib, scores store-years, runs the startup self-check (used by 09 and the API)
               common_model.py, spec_writer.py   shared evaluation helpers; writer of docs/model_spec_d4.md
-src/site/   website data: 00_download_county_income.py, 01_export_site_data.py (with coverage.py) and its check 02_check_export.py
+src/site/   website data: 00_download_county_income.py, 01_export_site_data.py (with coverage.py) and its check 02_check_export.py;
+            03_check_scenario_shares.py (what-if scenarios recomputed in Python); 04_export_outcomes.py (2022-2024 yes/no outcomes)
 src/tests/  build_postman.py: builds the Postman collection from docs/model_examples_d4.json
 tests/postman/  Postman collection and environment for the API, with run instructions (README.md)
 frontend/   the website: Next.js (App Router, TypeScript, Tailwind, shadcn/ui); public/data/ holds the committed export
 supabase/   schema.sql, the database schema
 .streamlit/ Streamlit config (config.toml); secrets.toml is gitignored
-.claude/    local Claude Code settings (settings.local.json is gitignored)
 ```
 
 Root files: `CLAUDE.md` (project rules), `pyproject.toml` and `uv.lock` (uv environment),
@@ -138,14 +138,18 @@ Hand-made reference files that are committed (they are decisions, not raw data):
 (record pairs that are never ownership-change successors, each with a reason; read by `03_spells.py` and logged) and
 `src/prep/reference/release_dates.csv` (release dates of the datasets, used by the feature-timing assertion in `05_features.py`).
 
-One more Census file is used by the website only: the ACS 2018-2022 county median household income
-(`data/raw/acs/acs5_2022_nc_county.csv`, table B19013, the same vintage as the website's tract values), fetched by
+County median household income (table B19013) is used by the website only, for the low-income tract flag, in the same ACS vintage as
+the tract values. The 2026 site uses ACS 2019-2023 (`data/raw/acs/acs5_2023_nc_county.csv`, written by
+[`src/prep/00b_download_acs_2023.py`](src/prep/00b_download_acs_2023.py) and recorded in its sidecar manifest
+`data/raw/acs/manifest_2023.json`). The ACS 2018-2022 file (`data/raw/acs/acs5_2022_nc_county.csv`) is fetched by
 [`src/site/00_download_county_income.py`](src/site/00_download_county_income.py) and registered with its checksum under
 `api_downloads` in [`data/sources.yaml`](data/sources.yaml).
 
 ACS 5-year tract tables (2006-2010 through 2018-2022) are not in the manifest: `00_download_acs.py` pulls them from the
 Census API into `data/raw/acs/` and records each vintage's release date and source in `data/raw/acs/manifest.json`
-(it needs a free [Census API key](https://api.census.gov/data/key_signup.html) in `.env` as `CENSUS_API_KEY`).
+(it needs a free [Census API key](https://api.census.gov/data/key_signup.html) in `.env` as `CENSUS_API_KEY`). The 2019-2023
+vintage, used only for the 2025 and 2026 cohorts, comes from `00b_download_acs_2023.py`, which leaves `manifest.json` untouched and
+writes `data/raw/acs/manifest_2023.json` instead.
 
 ### Fallback release (maintainers)
 
@@ -370,7 +374,9 @@ identical to `expected` and 8/8 invalid requests rejected with 422.
 **Postman.** [`tests/postman/`](tests/postman/README.md) holds a collection and environment that test the deployed API (health,
 model info, the 10 valid examples and the 8 invalid requests), runnable in the Postman app or with Newman. The saved Newman run is in
 [`docs/postman/snapshot-api-newman-report.txt`](docs/postman/snapshot-api-newman-report.txt) (JUnit XML beside it).
-The Postman screenshots in docs/screenshots/postman/ predate the SNAPshot rename and the 2026 update (bad2 now uses 2027); the collection in tests/postman/ is current.
+Screenshots of a run in the Postman app against production (55/55 passed): [health, model info and the start of predict-good](docs/screenshots/postman/01-health-and-model-info.png),
+[predict-good, ex1 to ex10](docs/screenshots/postman/02-predict-good.png), [bad1 to bad4](docs/screenshots/postman/03-predict-bad-1-4.png),
+[bad5 to bad8](docs/screenshots/postman/04-predict-bad-5-8.png).
 
 ## Website (Next.js on Vercel)
 
@@ -393,7 +399,7 @@ Five pages: **Store map** (tract shading, 1-mile ring, store receipt), **Highest
 
 **How to help** (`/help`, linked from every store receipt and the Highest risk page as "What can be done?"). Where residents can find fresh food (including a subsection for UNC Charlotte students), what store owners need to know about USDA's stocking standards, where to volunteer or donate, and where to speak up. Every listing links to an official page and shows a "Last checked" date; listing is not endorsement. Content is in [`frontend/lib/help.ts`](frontend/lib/help.ts); sources, exclusions and the date checked are in [`docs/help_page_sources.md`](docs/help_page_sources.md). Screenshots: [desktop](docs/site_screenshots/24-how-to-help.png), [phone](docs/site_screenshots/25-how-to-help-phone.png). Header photo: Photo by [Joel Muniz](https://unsplash.com/photos/volunteers-sorting-canned-food-donations-3k3l2brxmwQ) on [Unsplash](https://unsplash.com/photos/volunteers-sorting-canned-food-donations-3k3l2brxmwQ) (edited), `frontend/public/images/how-to-help.webp`, loaded only on `/help`.
 
-The site was earlier called Grocery Watch; the Postman screenshots and the design mockup still show that name.
+The site was earlier called Grocery Watch; the design mockup still shows that name.
 
 **Home hero.** Behind the headline, the census tracts shaded by past exits, as decoration only (no legend, tooltips or clicking; hidden from assistive technology), with a caption saying what the shading is. The interactive map follows it.
 
@@ -407,7 +413,7 @@ The site was earlier called Grocery Watch; the Postman screenshots and the desig
 
 Caveats: distances are straight lines; households are assumed evenly spread within each tract (so figures are estimates) and are counted inside Mecklenburg only; tract area includes water. Coverage includes South Carolina stores near the state line; model inputs and receipt distances use North Carolina stores only.
 
-**Data.** The site reads four static files in `frontend/public/data/` (stores; census tracts with ACS values, past-exit shading and coverage; rates and counts; coverage points). They come from the repository's processed and raw data:
+**Data.** The site reads four static files in `frontend/public/data/` (stores; census tracts with ACS values, past-exit shading and coverage; rates and counts; coverage points), plus, for the year control, `years/<year>/` with each other year's stores and meta (and `outcomes.json` for 2022-2024). They come from the repository's processed and raw data:
 
 ```powershell
 uv run python src/site/00_download_county_income.py   # 2024 only; the 2019-2023 county file comes from src/prep/00b_download_acs_2023.py
@@ -419,7 +425,7 @@ uv run python src/site/02_check_export.py --dir frontend/public/data/years/2023
 uv run python src/site/04_export_outcomes.py     # years/2022-2024/outcomes.json: exit_12m yes/no per store shown, nothing aggregated; never for 2025/2026
 ```
 
-Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The score year is also a constant in `frontend/lib/site.ts` (`SCORE_YEAR`, `ACS_YEARS`, `FORECAST_NOTE`, `DATA_CAVEAT`), and `02_check_export.py` fails if it disagrees with `meta.json`. Reads of test-period files are logged in `docs/test_reservation_log.md`. Showing per-store 2022-2024 outcomes was approved after the D6 evaluation (2026-11-30), as an exception to hard rule 1 that allows yes/no per store and no aggregated outcome statistics. The 2022 cohort's tract figures use its own ACS vintage (2015-2019) on 2010 tract boundaries. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
+Outcome-based figures on the site (tract shading, store-type rates, the ownership-change pie, the share of past exits that left a gap) use cohorts 2008-2021 only. The score year is also a constant in `frontend/lib/site.ts` (`SCORE_YEAR`, `ACS_YEARS`, `FORECAST_NOTE`, `DATA_CAVEAT`); `02_check_export.py` fails if `SCORE_YEAR` or `ACS_YEARS` disagrees with `meta.json`, or if `FORECAST_NOTE` does not say "Outcomes not yet known" for a forecast year (`DATA_CAVEAT` is not checked). Reads of test-period files are logged in `docs/test_reservation_log.md`. Showing per-store 2022-2024 outcomes was approved after the D6 evaluation (2026-11-30), as an exception to hard rule 1 that allows yes/no per store and no aggregated outcome statistics. The 2022 cohort's tract figures use its own ACS vintage (2015-2019) on 2010 tract boundaries. The gap rule (more than 1.00 mile, rounded to two decimals) is in `docs/gap_rule.md`.
 
 **Run locally** (Node 20+; needs the API's CORS to allow `http://localhost:3000`, which it does). The site builds from the committed
 data export, so no data download, Census key or model is needed.
@@ -435,11 +441,11 @@ npm run build
 npx tsc --noEmit                    # after a build: on a fresh clone, Next's generated types do not exist yet
 ```
 
-**Browser tests.** [`frontend/tests/site-check.mjs`](frontend/tests/README.md) checks every page on desktop and phone: content, flows, axe, console and HTTP errors, and the API host. For the year control it checks `?year=` for 2022, 2023, 2025 and 2026: outcome columns, change labels, tier counts, the CSV, the map's 2026-only tools, and that the chart's label, sentence, tooltip and table agree. The latest live run is in [`docs/site_check_live.txt`](docs/site_check_live.txt). How to run it is in [`frontend/tests/README.md`](frontend/tests/README.md).
+**Browser tests.** [`frontend/tests/site-check.mjs`](frontend/tests/README.md) checks every page on desktop and phone: content, flows, axe, console and HTTP errors, and the API host. For the year control it checks `?year=` for 2022, 2023, 2025 and 2026: outcome columns, change labels, tier counts, the CSV, the map's 2026-only tools, and that the chart's label, sentence, tooltip and table agree. It also fails if the stores that cannot be scored in 2022-2026 change, since How it works names them (two stores, both in 2024). The latest live run is in [`docs/site_check_live.txt`](docs/site_check_live.txt). How to run it is in [`frontend/tests/README.md`](frontend/tests/README.md).
 
 **Deploy.** Vercel project with Root Directory `frontend` and `NEXT_PUBLIC_API_URL` set; every push to `main` deploys. Browser calls to the API need the site's origin in the Modal app's CORS list: see the CORS paragraph under Prediction API (`FRONTEND_ORIGIN`, set when `app/modal_api.py` is deployed). Only one origin is allowed, so Vercel preview URLs cannot call the production API. Use a staging API app (`API_SUFFIX=-staging`, `FRONTEND_ORIGIN` = the preview's branch URL) and a branch-scoped Preview `NEXT_PUBLIC_API_URL`.
 
-**Stocking-standards notice** (Store map, Highest risk, How it works). USDA's new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by **February 11, 2027**, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). That is after the 2026 window the predictions cover. The model was trained on earlier years and does not reflect the rule. The text is `STOCKING_NOTE` in `frontend/lib/site.ts`. The D1-D3 documents give the earlier date of November 4, 2026.
+**Stocking-standards notice** (a band on Store map and Highest risk; How it works has its own card with the same date). USDA's new SNAP stocking standards (7 varieties in each of 4 staple food groups) must be met by **February 11, 2027**, after a 90-day extension announced November 13, 2026 ([USDA retailer notice, November 13, 2026](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf)). That is after the 2026 window the predictions cover. The model was trained on earlier years and does not reflect the rule. The band's text is `STOCKING_NOTE` in `frontend/lib/site.ts`. The D1-D3 documents give the earlier date of November 4, 2026.
 
 **Loading and errors.** The API client (`frontend/lib/api.ts`) waits up to 45 s (a cold Modal container is slow), shows "Waking up the scoring service..." after about 5 s, sends at most 1,000 records per `/predict` request, and maps errors to messages: unreachable or timed out, 503 (model not ready), and 422 field by field on the Check form. Every failed load has a Try again button. Screenshots of every page, on desktop and phone, and of each error state are in `docs/site_screenshots/`.
 
