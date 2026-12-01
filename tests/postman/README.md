@@ -2,8 +2,8 @@
 
 | File | What it is |
 |---|---|
-| `grocery-watch-api.postman_collection.json` | Collection (v2.1), 11 requests, each with `pm.test` assertions |
-| `grocery-watch-api.postman_environment.json` | Environment: `base_url` = `https://jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run` |
+| `snapshot-api.postman_collection.json` | Collection (v2.1), 11 requests, each with `pm.test` assertions |
+| `snapshot-api.postman_environment.json` | Environment: `base_url` = `https://jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run` |
 
 The collection was started by Nick Daniels. Both files are built by [`src/tests/build_postman.py`](../../src/tests/build_postman.py)
 from [`docs/model_examples_d4.json`](../../docs/model_examples_d4.json), so request bodies and expected values cannot drift from the
@@ -35,8 +35,8 @@ or more) while the Modal container starts.
 Needs Node.js. From the repository root:
 
 ```bash
-npx newman run tests/postman/grocery-watch-api.postman_collection.json \
-  -e tests/postman/grocery-watch-api.postman_environment.json \
+npx newman run tests/postman/snapshot-api.postman_collection.json \
+  -e tests/postman/snapshot-api.postman_environment.json \
   --timeout-request 180000
 ```
 
@@ -45,10 +45,10 @@ In PowerShell, put the command on one line. Newman exits non-zero if any asserti
 To save the reports under `docs/postman/` (Git Bash):
 
 ```bash
-npx newman run tests/postman/grocery-watch-api.postman_collection.json \
-  -e tests/postman/grocery-watch-api.postman_environment.json \
+npx newman run tests/postman/snapshot-api.postman_collection.json \
+  -e tests/postman/snapshot-api.postman_environment.json \
   --timeout-request 180000 --color off -r cli,junit \
-  --reporter-junit-export docs/postman/newman-report.xml | tee docs/postman/newman-report.txt
+  --reporter-junit-export docs/postman/snapshot-api-newman-report.xml | tee docs/postman/snapshot-api-newman-report.txt
 ```
 
 To test another server, add `--env-var base_url=http://127.0.0.1:8000`.

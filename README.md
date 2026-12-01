@@ -369,7 +369,7 @@ identical to `expected` and 8/8 invalid requests rejected with 422.
 
 **Postman.** [`tests/postman/`](tests/postman/README.md) holds a collection and environment that test the deployed API (health,
 model info, the 10 valid examples and the 8 invalid requests), runnable in the Postman app or with Newman. The saved Newman run is in
-[`docs/postman/newman-report.txt`](docs/postman/newman-report.txt) (JUnit XML beside it).
+[`docs/postman/snapshot-api-newman-report.txt`](docs/postman/snapshot-api-newman-report.txt) (JUnit XML beside it).
 The Postman screenshots in docs/screenshots/postman/ predate the SNAPshot rename and the 2026 update (bad2 now uses 2027); the collection in tests/postman/ is current.
 
 ## Website (Next.js on Vercel)

@@ -1,6 +1,6 @@
 """Build the Postman collection and environment from the fixed examples, so request bodies and expected values cannot drift.
 
-    uv run python src/tests/build_postman.py           # rewrite tests/postman/grocery-watch-api.*.json
+    uv run python src/tests/build_postman.py           # rewrite tests/postman/snapshot-api.*.json
     uv run python src/tests/build_postman.py --check   # exit 1 if the committed files differ from what would be built
 
 Source of every request body and expected value: docs/model_examples_d4.json (written by src/model/09_final_refit.py).
@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "docs" / "model_examples_d4.json"
 OUT = ROOT / "tests" / "postman"
-COLLECTION = OUT / "grocery-watch-api.postman_collection.json"
-ENVIRONMENT = OUT / "grocery-watch-api.postman_environment.json"
+COLLECTION = OUT / "snapshot-api.postman_collection.json"
+ENVIRONMENT = OUT / "snapshot-api.postman_environment.json"
 
 BASE_URL = "https://jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"
 SKLEARN_VERSION = "1.9.1"

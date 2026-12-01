@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="SNAPshot API" tests="11" time="2.625">
+  <testsuite name="health" id="26d90bce-443f-4704-97c4-5534fb979a78" timestamp="2026-12-01T03:31:22.521Z" tests="2" failures="0" errors="0" time="0.306">
+    <testcase name="status is 200" time="0.306" classname="Health"/>
+    <testcase name="self_check_passed is true" time="0.306" classname="Health"/>
+  </testsuite>
+  <testsuite name="model-info" id="b181319b-6025-4495-9e47-1ec9cb4995c1" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.145">
+    <testcase name="status is 200" time="0.145" classname="ModelInfo"/>
+    <testcase name="metadata.sklearn_version is 1.9.1" time="0.145" classname="ModelInfo"/>
+    <testcase name="tier cutoffs are 0.021 and 0.084" time="0.145" classname="ModelInfo"/>
+  </testsuite>
+  <testsuite name="predict-good" id="8353efb5-f961-4456-9094-b5e6bfc26e35" timestamp="2026-12-01T03:31:22.521Z" tests="26" failures="0" errors="0" time="0.353">
+    <testcase name="status is 200" time="0.353" classname="PredictGood"/>
+    <testcase name="returns 10 predictions" time="0.353" classname="PredictGood"/>
+    <testcase name="ex1: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex1: tier is high" time="0.353" classname="PredictGood"/>
+    <testcase name="ex2: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex2: tier is high" time="0.353" classname="PredictGood"/>
+    <testcase name="ex3: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex3: tier is high" time="0.353" classname="PredictGood"/>
+    <testcase name="ex4: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex4: tier is medium" time="0.353" classname="PredictGood"/>
+    <testcase name="ex5: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex5: tier is low" time="0.353" classname="PredictGood"/>
+    <testcase name="ex5: low tier has an empty reasons list" time="0.353" classname="PredictGood"/>
+    <testcase name="ex6: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex6: tier is low" time="0.353" classname="PredictGood"/>
+    <testcase name="ex6: low tier has an empty reasons list" time="0.353" classname="PredictGood"/>
+    <testcase name="ex7: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex7: tier is low" time="0.353" classname="PredictGood"/>
+    <testcase name="ex7: low tier has an empty reasons list" time="0.353" classname="PredictGood"/>
+    <testcase name="ex8: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex8: tier is high" time="0.353" classname="PredictGood"/>
+    <testcase name="ex9: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex9: tier is high" time="0.353" classname="PredictGood"/>
+    <testcase name="ex10: probability equals expected to 6 decimals" time="0.353" classname="PredictGood"/>
+    <testcase name="ex10: tier is medium" time="0.353" classname="PredictGood"/>
+    <testcase name="every low-tier result has an empty reasons list" time="0.353" classname="PredictGood"/>
+  </testsuite>
+  <testsuite name="predict-bad bad1: unknown store_type" id="b3b9eb6e-deb0-4def-9ada-24da7fb61890" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.231">
+    <testcase name="status is 422" time="0.231" classname="PredictBadBad1UnknownStoreType"/>
+    <testcase name="status is not 500" time="0.231" classname="PredictBadBad1UnknownStoreType"/>
+    <testcase name="detail[].loc names store_type" time="0.231" classname="PredictBadBad1UnknownStoreType"/>
+  </testsuite>
+  <testsuite name="predict-bad bad2: cohort year after the reference range" id="ab51c9a4-04fb-44cd-9bf3-ee3869647eff" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.226">
+    <testcase name="status is 422" time="0.226" classname="PredictBadBad2CohortYearAfterTheReferenceRange"/>
+    <testcase name="status is not 500" time="0.226" classname="PredictBadBad2CohortYearAfterTheReferenceRange"/>
+    <testcase name="detail[].loc names year" time="0.226" classname="PredictBadBad2CohortYearAfterTheReferenceRange"/>
+  </testsuite>
+  <testsuite name="predict-bad bad3: cohort year before the reference range" id="b0c4e424-a447-4178-8897-24e9d5807ea2" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.235">
+    <testcase name="status is 422" time="0.235" classname="PredictBadBad3CohortYearBeforeTheReferenceRange"/>
+    <testcase name="status is not 500" time="0.235" classname="PredictBadBad3CohortYearBeforeTheReferenceRange"/>
+    <testcase name="detail[].loc names year" time="0.235" classname="PredictBadBad3CohortYearBeforeTheReferenceRange"/>
+  </testsuite>
+  <testsuite name="predict-bad bad4: required field missing (chain_size key absent)" id="657e5bdf-f072-46aa-b59d-6af296504aa9" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.225">
+    <testcase name="status is 422" time="0.225" classname="PredictBadBad4RequiredFieldMissingChainSizeKeyAbsent"/>
+    <testcase name="status is not 500" time="0.225" classname="PredictBadBad4RequiredFieldMissingChainSizeKeyAbsent"/>
+    <testcase name="detail[].loc names chain_size" time="0.225" classname="PredictBadBad4RequiredFieldMissingChainSizeKeyAbsent"/>
+  </testsuite>
+  <testsuite name="predict-bad bad5: negative store age" id="0cf65dc7-6d94-4ce0-8b1c-c8186f8100ea" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.231">
+    <testcase name="status is 422" time="0.231" classname="PredictBadBad5NegativeStoreAge"/>
+    <testcase name="status is not 500" time="0.231" classname="PredictBadBad5NegativeStoreAge"/>
+    <testcase name="detail[].loc names store_age_years" time="0.231" classname="PredictBadBad5NegativeStoreAge"/>
+  </testsuite>
+  <testsuite name="predict-bad bad6: share above 1" id="f2f83974-1e1e-49e3-a1b7-67d5fdfb9242" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.223">
+    <testcase name="status is 422" time="0.223" classname="PredictBadBad6ShareAbove1"/>
+    <testcase name="status is not 500" time="0.223" classname="PredictBadBad6ShareAbove1"/>
+    <testcase name="detail[].loc names pct_poverty" time="0.223" classname="PredictBadBad6ShareAbove1"/>
+  </testsuite>
+  <testsuite name="predict-bad bad7: non-numeric value for a numeric field" id="c9a709e3-296b-4b36-9612-ab19d07e7717" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.227">
+    <testcase name="status is 422" time="0.227" classname="PredictBadBad7NonNumericValueForANumericField"/>
+    <testcase name="status is not 500" time="0.227" classname="PredictBadBad7NonNumericValueForANumericField"/>
+    <testcase name="detail[].loc names n_grocery_05mi" time="0.227" classname="PredictBadBad7NonNumericValueForANumericField"/>
+  </testsuite>
+  <testsuite name="predict-bad bad8: null for a field that may not be null" id="78184999-dba1-4342-8042-044ae27734f1" timestamp="2026-12-01T03:31:22.521Z" tests="3" failures="0" errors="0" time="0.223">
+    <testcase name="status is 422" time="0.223" classname="PredictBadBad8NullForAFieldThatMayNotBeNull"/>
+    <testcase name="status is not 500" time="0.223" classname="PredictBadBad8NullForAFieldThatMayNotBeNull"/>
+    <testcase name="detail[].loc names n_prior_spells_same_id" time="0.223" classname="PredictBadBad8NullForAFieldThatMayNotBeNull"/>
+  </testsuite>
+</testsuites>
