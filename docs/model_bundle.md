@@ -32,8 +32,18 @@ The `pipeline.joblib` hash was fixed in [`test_evaluation_plan.md`](test_evaluat
 model-v1.1 is model-v1 with income reference distributions added for the 2025 and 2026 cohorts, so the API can score the Jan 1, 2026 forecast.
 - The trees model and every 2012-2024 output are identical to model-v1 ([`bundle_v1_1.md`](bundle_v1_1.md)).
 - It goes in `models/v1.1/`.
-- It is not published as a release yet. Build it with `src/prep/00b_download_acs_2023.py`, `src/prep/05e_cohort_features.py` and
-  `src/model/10_bundle_v1_1.py` (Reproduce, in the README), then compare the hashes below.
+- Download the two files from the GitHub Release [`model-v1.1`](https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/tag/model-v1.1),
+  or build it with `src/prep/00b_download_acs_2023.py`, `src/prep/05e_cohort_features.py` and `src/model/10_bundle_v1_1.py` (Reproduce,
+  in the README). Either way, compare the hashes below before loading.
+- model-v1 above is unchanged.
+
+```bash
+curl -fL --create-dirs -o models/v1.1/pipeline.joblib https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/download/model-v1.1/pipeline.joblib
+curl -fL --create-dirs -o models/v1.1/metadata.json https://github.com/jrdn-sentosa/snap-grocery-exits-nc/releases/download/model-v1.1/metadata.json
+sha256sum models/v1.1/pipeline.joblib models/v1.1/metadata.json         # PowerShell: Get-FileHash models\v1.1\pipeline.joblib, models\v1.1\metadata.json -Algorithm SHA256
+```
+
+In Windows PowerShell, type `curl.exe` instead of `curl`. This replaces any `models/v1.1/` files already there, such as a bundle you built.
 
 | File | Bytes | SHA-256 |
 |---|---|---|
