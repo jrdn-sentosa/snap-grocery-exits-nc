@@ -68,6 +68,23 @@ PASS  [desktop] /help: no "not a forecast"
 PASS  [desktop] /help: axe violations 0
 PASS  [desktop] /help: console errors 0
 PASS  [desktop] /help: HTTP errors 0
+PASS  [desktop] / what-if: Add unavailable until a spot is picked ("Click the map to pick a spot, or choose a tract")
+PASS  [desktop] / what-if: unavailable Add stays focusable (aria-disabled, not disabled)
+PASS  [desktop] / what-if: unavailable Add is grayed out
+PASS  [desktop] / what-if: clicking the unavailable Add does nothing
+PASS  [desktop] / what-if: a spot outside the county gives "Outside Mecklenburg County"
+PASS  [desktop] / what-if: a spot inside the county makes Add available
+PASS  [desktop] / what-if: Harris Teeter 366 alone leaves no gap; with Walmart 5481 both leave a gap (no -> yes,yes)
+PASS  [desktop] / what-if: a closed store cannot be closed again ("Already closed in this scenario")
+PASS  [desktop] / what-if: legend "SCENARIO: 2 STORES ADDED, 3 CLOSED", 5 changes listed
+PASS  [desktop] / what-if: every change has its own Remove button
+PASS  [desktop] / what-if: Publix 1765's next SNAP grocery counts the store added beside it (0.44 mi; 2.48 mi on Jan 1)
+PASS  [desktop] / what-if (2 added, 3 closed): axe violations 0
+PASS  [desktop] / what-if: print shows only the receipt, on 1 page(s), with the scenario open
+PASS  [desktop] / what-if: Remove takes out one change and the legend follows
+PASS  [desktop] / what-if: at 10 changes both buttons say "Limit of 10 changes reached" (10 changes; add: Limit of 10 changes reached; close: Limit of 10 changes reached)
+PASS  [desktop] / what-if (10 changes): axe violations 0
+PASS  [desktop] / what-if: Reset all clears the scenario
 PASS  [desktop] /highest-risk?year=2022: band and text name the year
 PASS  [desktop] /highest-risk?year=2022: year button pressed
 PASS  [desktop] /highest-risk?year=2022: tier counts shown
@@ -107,7 +124,7 @@ PASS  [desktop] /highest-risk?year=2023: outcome column is Yes/No for every row 
 PASS  [desktop] /highest-risk?year=2023: official 2022-2024 tier line shown
 PASS  [desktop] /highest-risk?year=2023: filter "Yes" leaves only "Yes" rows (15 rows)
 PASS  [desktop] /highest-risk?year=2023: filter "No" leaves only "No" rows (25 rows)
-PASS  [desktop] /highest-risk?year=2023: change column vs 2022 uses only the six labels, never "—" (No change, New store)
+PASS  [desktop] /highest-risk?year=2023: change column vs 2022 uses only the seven labels, never "—" (No change, New store)
 PASS  [desktop] /highest-risk?year=2023: change note says these are not explanations
 PASS  [desktop] /highest-risk?year=2023: CSV snapshot-outreach-list-2023.csv dated 2023-01-01
 PASS  [desktop] /highest-risk?year=2023: CSV has the outcome and change columns
@@ -128,9 +145,9 @@ PASS  [desktop] /highest-risk?year=2025: no right/wrong labels ("true positive")
 PASS  [desktop] /highest-risk?year=2025: shelf tags have no change row
 PASS  [desktop] /highest-risk?year=2025: no Lost SNAP filter or tier line for 2025
 PASS  [desktop] /highest-risk?year=2025: 2025 outcome not fully known
-PASS  [desktop] /highest-risk?year=2025: change column vs 2024 uses only the six labels, never "—" (No change, Not scored, New to high risk)
+PASS  [desktop] /highest-risk?year=2025: change column vs 2024 uses only the seven labels, never "—" (No change, Not scored in 2024, New to high risk)
 PASS  [desktop] /highest-risk?year=2025: change note says these are not explanations
-PASS  [desktop] /highest-risk?year=2025: El Tigre Mini Super #2 (1337966) shows "Not scored" vs 2024 (got "Not scored")
+PASS  [desktop] /highest-risk?year=2025: El Tigre Mini Super #2 (1337966) shows "Not scored in 2024" (got "Not scored in 2024")
 PASS  [desktop] /highest-risk?year=2025: CSV snapshot-outreach-list-2025.csv dated 2025-01-01
 PASS  [desktop] /highest-risk?year=2025: CSV has the outcome and change columns
 PASS  [desktop] /highest-risk?year=2025 (table): axe violations 0
@@ -156,7 +173,7 @@ PASS  [desktop] /highest-risk?year=2026: no right/wrong labels ("true positive")
 PASS  [desktop] /highest-risk?year=2026: shelf tags have no change row
 PASS  [desktop] /highest-risk?year=2026: no Lost SNAP filter or tier line for 2026
 PASS  [desktop] /highest-risk?year=2026: 2026 outcome not yet known
-PASS  [desktop] /highest-risk?year=2026: change column vs 2025 uses only the six labels, never "—" (No change, New store, Moved down)
+PASS  [desktop] /highest-risk?year=2026: change column vs 2025 uses only the seven labels, never "—" (No change, New store, Moved down)
 PASS  [desktop] /highest-risk?year=2026: change note says these are not explanations
 PASS  [desktop] /highest-risk?year=2026 (table): axe violations 0
 PASS  [desktop] /highest-risk?year=2026: no console or HTTP errors []
@@ -175,7 +192,7 @@ PASS  [desktop] /?year=2023: axe violations 0
 PASS  [desktop] / (2026): no lost-SNAP rings, legend entry or filter
 PASS  [desktop] first Tab focuses the skip link
 PASS  [desktop] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
-PASS  [desktop] all 56 API responses < 400
+PASS  [desktop] all 61 API responses < 400
 PASS  [desktop] meta.json score_year 2026, ACS 2019-2023
 PASS  [phone] /: forecast line present
 PASS  [phone] /: late-2025 data caveat present
@@ -244,6 +261,23 @@ PASS  [phone] /help: no "not a forecast"
 PASS  [phone] /help: axe violations 0
 PASS  [phone] /help: console errors 0
 PASS  [phone] /help: HTTP errors 0
+PASS  [phone] / what-if: Add unavailable until a spot is picked ("Click the map to pick a spot, or choose a tract")
+PASS  [phone] / what-if: unavailable Add stays focusable (aria-disabled, not disabled)
+PASS  [phone] / what-if: unavailable Add is grayed out
+PASS  [phone] / what-if: clicking the unavailable Add does nothing
+PASS  [phone] / what-if: a spot outside the county gives "Outside Mecklenburg County"
+PASS  [phone] / what-if: a spot inside the county makes Add available
+PASS  [phone] / what-if: Harris Teeter 366 alone leaves no gap; with Walmart 5481 both leave a gap (no -> yes,yes)
+PASS  [phone] / what-if: a closed store cannot be closed again ("Already closed in this scenario")
+PASS  [phone] / what-if: legend "SCENARIO: 2 STORES ADDED, 3 CLOSED", 5 changes listed
+PASS  [phone] / what-if: every change has its own Remove button
+PASS  [phone] / what-if: Publix 1765's next SNAP grocery counts the store added beside it (0.44 mi; 2.48 mi on Jan 1)
+PASS  [phone] / what-if (2 added, 3 closed): axe violations 0
+PASS  [phone] / what-if: print shows only the receipt, on 1 page(s), with the scenario open
+PASS  [phone] / what-if: Remove takes out one change and the legend follows
+PASS  [phone] / what-if: at 10 changes both buttons say "Limit of 10 changes reached" (10 changes; add: Limit of 10 changes reached; close: Limit of 10 changes reached)
+PASS  [phone] / what-if (10 changes): axe violations 0
+PASS  [phone] / what-if: Reset all clears the scenario
 PASS  [phone] /highest-risk?year=2022: band and text name the year
 PASS  [phone] /highest-risk?year=2022: year button pressed
 PASS  [phone] /highest-risk?year=2022: tier counts shown
@@ -281,7 +315,7 @@ PASS  [phone] /highest-risk?year=2023: outcome column is Yes/No for every row (2
 PASS  [phone] /highest-risk?year=2023: official 2022-2024 tier line shown
 PASS  [phone] /highest-risk?year=2023: filter "Yes" leaves only "Yes" rows (15 rows)
 PASS  [phone] /highest-risk?year=2023: filter "No" leaves only "No" rows (25 rows)
-PASS  [phone] /highest-risk?year=2023: change column vs 2022 uses only the six labels, never "—" (No change, New store)
+PASS  [phone] /highest-risk?year=2023: change column vs 2022 uses only the seven labels, never "—" (No change, New store)
 PASS  [phone] /highest-risk?year=2023: change note says these are not explanations
 PASS  [phone] /highest-risk?year=2023 (table): axe violations 0
 PASS  [phone] /highest-risk?year=2023: no console or HTTP errors []
@@ -300,9 +334,9 @@ PASS  [phone] /highest-risk?year=2025: no right/wrong labels ("true positive")
 PASS  [phone] /highest-risk?year=2025: shelf tags have no change row
 PASS  [phone] /highest-risk?year=2025: no Lost SNAP filter or tier line for 2025
 PASS  [phone] /highest-risk?year=2025: 2025 outcome not fully known
-PASS  [phone] /highest-risk?year=2025: change column vs 2024 uses only the six labels, never "—" (No change, Not scored, New to high risk)
+PASS  [phone] /highest-risk?year=2025: change column vs 2024 uses only the seven labels, never "—" (No change, Not scored in 2024, New to high risk)
 PASS  [phone] /highest-risk?year=2025: change note says these are not explanations
-PASS  [phone] /highest-risk?year=2025: El Tigre Mini Super #2 (1337966) shows "Not scored" vs 2024 (got "Not scored")
+PASS  [phone] /highest-risk?year=2025: El Tigre Mini Super #2 (1337966) shows "Not scored in 2024" (got "Not scored in 2024")
 PASS  [phone] /highest-risk?year=2025 (table): axe violations 0
 PASS  [phone] /highest-risk?year=2025: no console or HTTP errors []
 PASS  [phone] /highest-risk?year=2026: band and text name the year
@@ -325,7 +359,7 @@ PASS  [phone] /highest-risk?year=2026: no right/wrong labels ("true positive")
 PASS  [phone] /highest-risk?year=2026: shelf tags have no change row
 PASS  [phone] /highest-risk?year=2026: no Lost SNAP filter or tier line for 2026
 PASS  [phone] /highest-risk?year=2026: 2026 outcome not yet known
-PASS  [phone] /highest-risk?year=2026: change column vs 2025 uses only the six labels, never "—" (No change, New store, Moved down)
+PASS  [phone] /highest-risk?year=2026: change column vs 2025 uses only the seven labels, never "—" (No change, New store, Moved down)
 PASS  [phone] /highest-risk?year=2026: change note says these are not explanations
 PASS  [phone] /highest-risk?year=2026 (table): axe violations 0
 PASS  [phone] /highest-risk?year=2026: no console or HTTP errors []
@@ -344,7 +378,7 @@ PASS  [phone] /?year=2023: axe violations 0
 PASS  [phone] / (2026): no lost-SNAP rings, legend entry or filter
 PASS  [phone] first Tab focuses the skip link
 PASS  [phone] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
-PASS  [phone] all 56 API responses < 400
+PASS  [phone] all 61 API responses < 400
 PASS  [phone] meta.json score_year 2026, ACS 2019-2023
 
 ALL PASSED
