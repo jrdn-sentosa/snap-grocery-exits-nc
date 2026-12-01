@@ -1,6 +1,6 @@
 # How to help page: sources and checks
 
-Sources for the website's [How to help page](../frontend/lib/help.ts) (`/help`). **Date checked for every row: 2026-11-28.** Pages were
+Sources for the website's [How to help page](../frontend/lib/help.ts) (`/help`). **Date checked for every row: 2026-11-28**, except Project Sol, checked 2026-11-30. Pages were
 read directly from the addresses below; web search was used only to find them. All 31 external addresses linked from the page were tested with a
 script on that date (see note 5). Re-check before relying on the page later, and update this file, `frontend/lib/help.ts` and its "Last checked" date
 together.
@@ -42,6 +42,7 @@ The same notice as a PDF on `www.usda.gov` refused automated access, so the bull
 | NC 211 (United Way of North Carolina) | [nc211.org](https://nc211.org/) | Free, confidential, 24 hours; 2-1-1 or 888-892-1162 (hours and confidentiality from [its About page](https://nc211.org/about/)) | 2026 news and copyright |
 | The Bulb Mobile Market | [Markets](https://www.thebulbgallery.org/marketsites), [volunteer](https://www.thebulbgallery.org/volunteertoday) | Nonprofit (501(c)(3)) mobile produce market; volunteer and donate | **Weakest evidence, see note 4** |
 | Deep Roots CPS Farm | [Volunteer](https://www.deeprootscpsfarm.com/volunteer) | Urban farm at 2401 Primm Road; volunteer days scheduled seasonally, with a sign-up list | Listed among 2026 SNAP Double Bucks participants by the Council |
+| Project Sol (added 2026-11-30; **checked November 30, 2026**) | [Home](https://projectsol.org/), [our initiatives](https://projectsol.org/our-initiatives/), [community compassion and support](https://projectsol.org/community-compassion-and-support/), [ways to get involved](https://projectsol.org/elementor-230/) | Charlotte, North Carolina charity for people facing "illness, financial hardship, isolation, loneliness"; projects include food drives and Operation Sandwich ("300+ sandwiches ... to support local food shelters"). The get-involved page (titled "Contact") covers donations, advocacy/service and sponsorships through a support form. **Not a food bank or pantry; the page does not describe it as one** | Food drive "Project Seeds of Kindness", April/May 2026; Operation Sandwich, November 2024. Nothing dated after April 2026 on the pages read |
 | Jamil Niner Student Pantry (UNC Charlotte) | [Home](https://ninerpantry.charlotte.edu/), [appointments and FAQs](https://ninerpantry.charlotte.edu/shopping-appointments-and-faqs), [get involved](https://ninerpantry.charlotte.edu/get-involved) | **Serves currently registered students and current employees.** Students book an appointment (form opens Sundays 7 a.m.) or walk in; employees walk in; bring ID; once a week; 1224 John Kirk Drive; 704-687-7304. Students sign up for weekly volunteer shifts on Niner Engage | Fall 2026 hours posted; closed for the semester after December 2 |
 
 "Shop at local small grocers" is general advice with no organization or link.
@@ -81,3 +82,10 @@ While checking these sources, the site's stocking-rule notice was found to preda
 `main` on 2026-11-28 (commit `ec59af1`): the notice band and How it works now give **February 11, 2027** and cite
 [USDA's retailer notice](https://content.govdelivery.com/attachments/USFNS/2026/11/13/file_attachments/3857083/Retailer%20Notice_90%20Day%20Compliance%20Extension_508.pdf),
 the PDF of the bulletin listed above. The How to help page gives the same date.
+
+## Header photo
+
+The page's header photo is `frontend/public/images/how-to-help.webp` (1536x1024 WebP, 63,778 bytes, SHA-256 `c50b7646...87e56`), an edited
+version of [volunteers sorting canned food donations](https://unsplash.com/photos/volunteers-sorting-canned-food-donations-3k3l2brxmwQ)
+by Joel Muniz on Unsplash (Unsplash License). It is served as-is (`unoptimized`). Credit under the image: "Photo by Joel Muniz on Unsplash (edited)",
+with both names linked to that photo page.

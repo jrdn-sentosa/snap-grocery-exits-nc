@@ -8,6 +8,8 @@ export const HELP_DISCLAIMER = "Listing isn’t an endorsement. Programs change;
 
 export type HelpEntry = {
   name: string;
+  /** Optional link on the organization's name (its home page). */
+  url?: string;
   text: string;
   links: { label: string; url: string }[];
   phone?: { label: string; tel: string; note?: string };
@@ -172,7 +174,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     id: "volunteer",
     number: "03",
     title: "Volunteer or donate",
-    audience: "Food banks, pantries and farms serving Mecklenburg",
+    audience: "Food banks, pantries, farms and charities serving Mecklenburg",
     groups: [
       {
         id: "give",
@@ -205,6 +207,13 @@ export const HELP_SECTIONS: HelpSection[] = [
             name: "The Bulb Mobile Market",
             text: "A nonprofit mobile produce market that takes volunteers and donations.",
             links: [{ label: "Volunteer", url: "https://www.thebulbgallery.org/volunteertoday" }],
+          },
+          {
+            // Checked 2026-11-30 (docs/help_page_sources.md). A charity, not a food bank or pantry: do not describe it as one.
+            name: "Project Sol",
+            url: "https://projectsol.org/",
+            text: "A Charlotte-based charity supporting people facing illness, hardship or isolation. It runs volunteer projects including food drives and sandwich-making for local shelters.",
+            links: [{ label: "Ways to get involved", url: "https://projectsol.org/elementor-230/" }],
           },
           {
             name: "Jamil Niner Student Pantry",
