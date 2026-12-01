@@ -55,7 +55,6 @@ PASS  [desktop] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.10
 PASS  [desktop] /how-it-works: limits card for the 2026 forecast
 PASS  [desktop] /how-it-works: stocking note says Feb 11, 2027, after the 2026 forecast window
 PASS  [desktop] /how-it-works: unscored-stores sentence names El Tigre Mini Super #2 and La Corona Meat Market
-PASS  [desktop] /how-it-works: page text credit
 PASS  [desktop] /how-it-works: successor rule (c) says the record is still authorized after the old one ends
 PASS  [desktop] /how-it-works: Medium tier described as between half and double the average
 PASS  [desktop] /how-it-works: axe violations 0
@@ -253,7 +252,6 @@ PASS  [phone] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.102)
 PASS  [phone] /how-it-works: limits card for the 2026 forecast
 PASS  [phone] /how-it-works: stocking note says Feb 11, 2027, after the 2026 forecast window
 PASS  [phone] /how-it-works: unscored-stores sentence names El Tigre Mini Super #2 and La Corona Meat Market
-PASS  [phone] /how-it-works: page text credit
 PASS  [phone] /how-it-works: successor rule (c) says the record is still authorized after the old one ends
 PASS  [phone] /how-it-works: Medium tier described as between half and double the average
 PASS  [phone] /how-it-works: axe violations 0
