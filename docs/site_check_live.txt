@@ -53,7 +53,11 @@ PASS  [desktop] /how-it-works: no "already passed"
 PASS  [desktop] /how-it-works: no "not a forecast"
 PASS  [desktop] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.102)
 PASS  [desktop] /how-it-works: limits card for the 2026 forecast
-PASS  [desktop] /how-it-works: stocking note says Feb 11, 2027, after the 2026 window
+PASS  [desktop] /how-it-works: stocking note says Feb 11, 2027, after the 2026 forecast window
+PASS  [desktop] /how-it-works: unscored-stores sentence names El Tigre Mini Super #2 and La Corona Meat Market
+PASS  [desktop] /how-it-works: page text credit
+PASS  [desktop] /how-it-works: successor rule (c) says the record is still authorized after the old one ends
+PASS  [desktop] /how-it-works: Medium tier described as between half and double the average
 PASS  [desktop] /how-it-works: axe violations 0
 PASS  [desktop] /how-it-works: console errors 0
 PASS  [desktop] /how-it-works: HTTP errors 0
@@ -194,6 +198,7 @@ PASS  [desktop] first Tab focuses the skip link
 PASS  [desktop] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
 PASS  [desktop] all 61 API responses < 400
 PASS  [desktop] meta.json score_year 2026, ACS 2019-2023
+PASS  [desktop] unscored stores 2022-2026 match the How it works sentence ({"2022":[],"2023":[],"2024":["El Tigre Mini Super #2","La Corona Meat Market"],"2025":[],"2026":[]})
 PASS  [phone] /: forecast line present
 PASS  [phone] /: late-2025 data caveat present
 PASS  [phone] /: no "Jan 1, 2024"
@@ -246,7 +251,11 @@ PASS  [phone] /how-it-works: no "already passed"
 PASS  [phone] /how-it-works: no "not a forecast"
 PASS  [phone] /how-it-works: 2022–2024 test results still shown (PR-AUC 0.102)
 PASS  [phone] /how-it-works: limits card for the 2026 forecast
-PASS  [phone] /how-it-works: stocking note says Feb 11, 2027, after the 2026 window
+PASS  [phone] /how-it-works: stocking note says Feb 11, 2027, after the 2026 forecast window
+PASS  [phone] /how-it-works: unscored-stores sentence names El Tigre Mini Super #2 and La Corona Meat Market
+PASS  [phone] /how-it-works: page text credit
+PASS  [phone] /how-it-works: successor rule (c) says the record is still authorized after the old one ends
+PASS  [phone] /how-it-works: Medium tier described as between half and double the average
 PASS  [phone] /how-it-works: axe violations 0
 PASS  [phone] /how-it-works: console errors 0
 PASS  [phone] /how-it-works: HTTP errors 0
@@ -380,5 +389,6 @@ PASS  [phone] first Tab focuses the skip link
 PASS  [phone] every API call went to jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run (["jrdn-sentosa--snap-grocery-exits-api.us-east.modal.run"])
 PASS  [phone] all 61 API responses < 400
 PASS  [phone] meta.json score_year 2026, ACS 2019-2023
+PASS  [phone] unscored stores 2022-2026 match the How it works sentence ({"2022":[],"2023":[],"2024":["El Tigre Mini Super #2","La Corona Meat Market"],"2025":[],"2026":[]})
 
 ALL PASSED
