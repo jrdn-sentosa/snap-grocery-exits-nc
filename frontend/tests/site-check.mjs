@@ -118,7 +118,6 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
       ok(text.includes("2026 is a forecast"), `${L}: limits card for the 2026 forecast`);
       ok(text.includes("Feb 11, 2027") && text.includes("after the 2026 forecast window ends"), `${L}: stocking note says Feb 11, 2027, after the 2026 forecast window`);
       ok(text.includes(`both in 2024: ${UNSCORED_2024.join(" and ")}`), `${L}: unscored-stores sentence names ${UNSCORED_2024.join(" and ")}`);
-      ok(text.includes("Based on page text by Nick Daniels."), `${L}: page text credit`);
       ok(text.includes("as long as it is still authorized after the old one ends (up to 90 days after the end)"), `${L}: successor rule (c) says the record is still authorized after the old one ends`);
       ok(text.includes("Medium (between half and double the average)"), `${L}: Medium tier described as between half and double the average`);
     }

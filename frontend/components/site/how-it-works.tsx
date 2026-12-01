@@ -436,8 +436,6 @@ export function HowItWorks() {
           .
         </p>
       </section>
-
-      <p className="mt-12 border-t border-rule pt-3 text-xs text-ink-2">Based on page text by Nick Daniels.</p>
     </div>
   );
 }
