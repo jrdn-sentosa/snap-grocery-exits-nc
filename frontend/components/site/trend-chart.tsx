@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GapByTier, YearSummary } from "@/lib/data";
 import type { Year } from "@/lib/years";
@@ -65,6 +65,10 @@ const W = 560, H = 230;
 
 function Plot({ data, keys, year, compact }: { data: YearSummary[]; keys: Key[]; year: Year; compact?: boolean }) {
   const [hover, setHover] = useState<Year | null>(null);
+  // horizontal viewBox [x, width]: after layout, the drawn marks and labels are measured and centred, so the empty space is even on both sides;
+  // if the end labels need more room than W, the viewBox widens instead of clipping them
+  const marks = useRef<SVGGElement>(null);
+  const [vb, setVb] = useState<[number, number]>([0, W]);
   const M = { top: 16, right: compact ? 24 : 140, bottom: 30, left: 36 };
   const max = Math.max(4, ...data.flatMap((d) => keys.map((k) => value(d, k))));
   const step = max > 20 ? 10 : 5;
@@ -81,9 +85,28 @@ function Plot({ data, keys, year, compact }: { data: YearSummary[]; keys: Key[];
   const ends = keys.map((k) => ({ k, y: y(value(last, k)) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
 
+  const endText = keys.map((k) => `${k}${value(last, k)}`).join();
+  useLayoutEffect(() => {
+    let live = true;
+    const measure = () => {
+      const b = live ? marks.current?.getBBox() : undefined;
+      if (!b || !b.width) return;
+      const pad = 4;
+      const w = Math.max(W, b.width + 2 * pad);
+      const next: [number, number] = [b.x + b.width / 2 - w / 2, w];
+      setVb((cur) => (Math.abs(cur[0] - next[0]) < 0.5 && Math.abs(cur[1] - next[1]) < 0.5 ? cur : next));
+    };
+    measure();
+    document.fonts?.ready.then(measure); // label widths change when the web font arrives
+    return () => {
+      live = false;
+    };
+  }, [endText, compact, top]);
+
   return (
     <div className="relative mt-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Line chart. ${data.map(describe).join(". ")}. ${gapSentence(data)}`}>
+      <svg viewBox={`${vb[0].toFixed(1)} 0 ${vb[1].toFixed(1)} ${H}`} className="h-auto w-full" role="img" aria-label={`Line chart. ${data.map(describe).join(". ")}. ${gapSentence(data)}`}>
+        <g ref={marks}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={M.left} x2={W - M.right} y1={y(t)} y2={y(t)} stroke="var(--paper-rule)" strokeWidth={1} />
@@ -112,6 +135,7 @@ function Plot({ data, keys, year, compact }: { data: YearSummary[]; keys: Key[];
               {SERIES[k].end} · {value(last, k)}
             </text>
           ))}
+        </g>
         {/* hover targets: one column per year, wider than the marks (mouse only; the values are in the svg label and the table) */}
         {data.map((d, i) => (
           <rect key={d.year} x={x(i) - colW / 2} y={M.top} width={colW} height={H - M.top - M.bottom} fill="transparent" aria-hidden="true" onMouseEnter={() => setHover(d.year)} onMouseLeave={() => setHover(null)} />
@@ -121,7 +145,7 @@ function Plot({ data, keys, year, compact }: { data: YearSummary[]; keys: Key[];
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-0 min-w-44 border border-ink bg-paper-light px-2 py-1 text-xs shadow-sm"
-          style={{ left: `${(x(hi) / W) * 100}%`, transform: `translateX(${hi >= data.length - 2 ? "-105%" : "8px"})` }}
+          style={{ left: `${((x(hi) - vb[0]) / vb[1]) * 100}%`, transform: `translateX(${hi >= data.length - 2 ? "-105%" : "8px"})` }}
         >
           <p className="font-mono font-medium">{data[hi].year}</p>
           <p>High-risk stores: {data[hi].high}</p>

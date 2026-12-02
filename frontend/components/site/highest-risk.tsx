@@ -156,7 +156,7 @@ export function HighestRisk() {
         </p>
       )}
 
-      <section aria-label="High-risk stores across the five years" className="no-print mt-6 max-w-3xl">
+      <section aria-label="High-risk stores across the five years" className="no-print mx-auto mt-6 max-w-3xl">
         <TrendChart data={trend.data} year={year} loading={trend.loading} />
       </section>
 
