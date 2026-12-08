@@ -14,6 +14,12 @@ Model evaluation results are in [`docs/model_results.md`](docs/model_results.md)
 
 Built by Nick Daniels, Feyruz Habteab, Eric Ho, Vishnu Inuganti, Hailey McCall, Jordan Sentosa.
 
+## Final report and demo
+
+- Final report: [`docs/report_d6.md`](docs/report_d6.md)
+- Slides: [`docs/snapshot_slides.pdf`](docs/snapshot_slides.pdf)
+- Demo video: <https://lnkd.in/p/en_Di9gc>
+
 ## Test results (2022-2024)
 
 The frozen model was evaluated once, on 2026-11-28, against the store-type historical rate on the same store-years. The measures were
