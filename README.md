@@ -14,6 +14,8 @@ Model evaluation results are in [`docs/model_results.md`](docs/model_results.md)
 
 Built by Nick Daniels, Feyruz Habteab, Eric Ho, Vishnu Inuganti, Hailey McCall, Jordan Sentosa.
 
+**Status: Complete: D1–D6 submitted (Dec 2026). No further development is planned.**
+
 ## Final report and demo
 
 - Final report: [`docs/report_d6.md`](docs/report_d6.md)
@@ -42,7 +44,7 @@ The rest refers to `exit_12m`:
 - **Mecklenburg top 10 per year:** 4 of 30 flags for the model, 3 for the baseline (22 exits).
 - **Access:** only 1 of the 27 exits that left no other SNAP grocery within 1.00 mile was in the model's top 50 (baseline: also 1).
 - **Calibration:** probabilities ran about 40% higher than observed exit rates (mean predicted 3.70% vs 2.65%; slope 1.10). Use them to
-  compare stores, not as exact odds. Nothing was recalibrated; recalibration is future work. Brier 0.0249 vs 0.0252 (on
+  compare stores, not as exact odds. Nothing was recalibrated. Brier 0.0249 vs 0.0252 (on
   `exit_12m_strict` the baseline's was slightly better, 0.0206 vs 0.0209).
 - **Bias (a), tract majority, top 50:** false-positive rate 4.7% (34 / 726) in majority-Black vs 1.4% (55 / 3,974) in majority-White
   tracts (baseline 3.0%, 22 / 726, vs 1.7%, 69 / 3,974); precision 19.0% (8 / 42) vs 15.4% (10 / 65).
@@ -59,8 +61,6 @@ The rest refers to `exit_12m`:
 The proof is in [`docs/bundle_v1_1.md`](docs/bundle_v1_1.md), and the change record in [`docs/changes_since_d3.md`](docs/changes_since_d3.md).
 The 2026 store list carries a caveat: USDA's store list is current to Dec 31, 2025: stores that closed or left SNAP since then may still appear, and records for October 2025 are unusually thin (4 ends of any store type vs about 52 in an average October 2019-2021), so some late-2025 closures may be missing.
 
-Future work: recalibrate the probabilities. Any later model change cannot treat 2022-2024 as an unseen test.
-
 **Final model.** The model is frozen. Under the pre-set rule (mean rolling-fold PR-AUC inside 2012-2018, label `exit_12m`)
 **gradient-boosted trees** are selected (fold PR-AUC 0.155 vs 0.147 for logistic regression), with the settings found in that rerun:
 learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed. Nothing was
@@ -70,6 +70,19 @@ model cannot be evaluated on validation; it was evaluated once, on the 2022-2024
 - Model spec (inputs, units, outputs, tiers, versions): [`docs/model_spec_d4.md`](docs/model_spec_d4.md)
 - Fixed example inputs and expected outputs: [`docs/model_examples_d4.json`](docs/model_examples_d4.json)
 - Changes after the model evaluation, and pre-registered follow-up analyses: [`docs/changes_since_d3.md`](docs/changes_since_d3.md)
+
+## Possible extensions
+
+Ideas for anyone continuing the work; none is planned by us. Any change to the model would need new years to test it on: 2022-2024
+have been seen and can no longer serve as an unseen test.
+
+- **Recalibration.** Probabilities ran about 40% high in 2022-2024; recalibrating them needs data not used for evaluation.
+- **Newer USDA data.** Once 2025 and later outcomes are published, refit and test on them, including the effect of USDA's new
+  stocking standards (compliance due February 11, 2027), which the model does not reflect.
+- **Walking or transit distance.** All distances here are straight lines; route-based distances would better match what a
+  household without a car faces.
+- **Testing the risk × impact ranking.** The site's priority ranking was compared on validation only
+  ([`docs/impact_score.md`](docs/impact_score.md)); it was not part of the test evaluation.
 
 ## Repository structure
 

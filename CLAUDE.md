@@ -1,8 +1,8 @@
 # Project: Predicting SNAP Grocery Store Exits in North Carolina (Charlotte–Mecklenburg focus)
 
-Data Science project. D1 (proposal) is approved; D2 (data preparation and EDA) and D3 (baseline and models) are done. We are now on **D4**.
+Data Science project. **Status: Complete: D1–D6 submitted (Dec 2026). No further development is planned.** Ideas for anyone continuing the work are in the README, "Possible extensions".
 
-**D4 status.** The two post-D3 fixes are done (unemployment_rate year-proxy indicator dropped and the column imputed for both models; tuning grids widened), recorded in `docs/changes_since_d3.md`. **The model choice is frozen after this rerun** (selected by mean rolling-fold PR-AUC inside 2012–2018). **Under that rule on `exit_12m`, gradient-boosted trees are now the selected model (fold 0.155 vs 0.147 for logistic regression); the D4 pipeline uses them with the settings found here: learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed.** (On `exit_12m_strict` logistic regression remains ahead on folds, 0.066 vs 0.059.). Do not re-tune or re-select on validation. **The test years (2022–2024) are evaluated once, in D6.**
+**Final model (frozen).** The two post-D3 fixes are done (unemployment_rate year-proxy indicator dropped and the column imputed for both models; tuning grids widened), recorded in `docs/changes_since_d3.md`. **The model choice is frozen after this rerun** (selected by mean rolling-fold PR-AUC inside 2012–2018). **Under that rule on `exit_12m`, gradient-boosted trees are the selected model (fold 0.155 vs 0.147 for logistic regression); the D4 pipeline uses them with the settings found here: learning rate 0.1, `max_leaf_nodes` 2, `min_samples_leaf` 100, l2 0, 300 iterations, `unemployment_rate` median-imputed.** (On `exit_12m_strict` logistic regression remains ahead on folds, 0.066 vs 0.059.). Do not re-tune or re-select on validation. **The test years (2022–2024) were evaluated once, in D6 (2026-11-28).**
 
 ## Research question (approved, do not change)
 Using only information available on January 1 of each year, can we predict which SNAP-authorized grocery stores in North Carolina will lose SNAP authorization within the next 12 months more accurately than the historical exit rate for their store type?
@@ -79,8 +79,8 @@ API commands use `uv run --group api ...` (never `uv run --with`). CORS allows G
 - [x] Reproducible environment (`api` dependency group, `uv.lock`)
 - [x] Test years (2022-2024) evaluated once, in D6 (2026-11-28; `docs/test_evaluation_plan.md`, `docs/test_results.md`). Do not re-run, and change no model, threshold or label because of the results
 
-## Deferred work
-- **Score the Jan 1, 2026 cohort on the website.** **STATUS: DONE (approved and deployed Nov 30, 2026).** The site and API show the stores open on Jan 1, 2026 as a forecast: "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known."
+## 2026 forecast cohort (done)
+- **Score the Jan 1, 2026 cohort on the website.** Approved and deployed Nov 30, 2026. The site and API show the stores open on Jan 1, 2026 as a forecast: "Predictions for 2026 (stores open on Jan 1, 2026). Outcomes not yet known."
   - The API serves **model-v1.1** (`models/v1.1/pipeline.joblib`, SHA-256 `496ba8e301c76498...`): model-v1 plus income references for 2025 and 2026 (ACS 2019-2023, released 2024-12-12; 2020-2024 came out 2026-01-29, too late for Jan 1, 2026).
   - The trees model is byte-identical and every 2012-2024 prediction is bit-identical (`docs/bundle_v1_1.md`). The 2022-2024 test results stay the only evaluation.
   - Scripts: `src/prep/00b_download_acs_2023.py`, `src/prep/05e_cohort_features.py`, `src/model/10_bundle_v1_1.py`; the export takes `--score-year`. The API year range is 2012-2026 and `bad2` uses 2027.

@@ -181,13 +181,6 @@ For the report's "at least two": lead with the race false-positive gap and the e
    `Proximity to a Grocery Store.csv` is downloaded and checksum-verified but read by no script, and the dashboard does not use it
    ([`../README.md`](../README.md), Data). The dashboard reads only the project's own tables in Supabase (`app/streamlit_app.py`).
 
-## Future work
+## Possible extensions
 
-| Item | Why | Caveat |
-|---|---|---|
-| Recalibrate probabilities | They ran about 40% high in the test years | Needs data not used for evaluation; 2022-2024 can no longer serve as a clean test of the result |
-| Add USDA's official low-income / low-access layer | The site's 1-mile layer is our own measure | Different definition (supermarkets, population grid, urban/rural distances) and release timing |
-| Score the Jan 1, 2026 cohort | The site shows 2024, whose 12 months have passed | Plan written and dropped for this submission: [`plans/site_2026_cohort.md`](plans/site_2026_cohort.md) |
-| Refit on 2012-2024 | Use the most recent exits | Leaves no untouched years to evaluate it; wait for 2025+ outcomes |
-| Block-group household estimates | The simulator spreads tract households evenly by area | Block-group ACS values have larger margins of error |
-| Store-level business data | Sales, rent, leases and ownership plans likely drive exits and none is in the data | Mostly private; would change who can reproduce the work |
+No further development is planned. Ideas for anyone continuing the work are in the README, [Possible extensions](../README.md#possible-extensions).
